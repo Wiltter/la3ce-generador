@@ -649,8 +649,12 @@ function guardarFondoActual(nombre){
   return { ok:true, item };
 }
 
+// los tres borrados van con try como guardarAhora(): en una ventana privada o con el espacio
+// lleno, setItem tira y dejaba el botón a medias (auditoría 01/11/2026)
 function borrarFondoGuardado(id){
-  localStorage.setItem(FONDOS_GUARDADOS_KEY, JSON.stringify(leerFondosGuardados().filter(g => g.id !== id)));
+  try {
+    localStorage.setItem(FONDOS_GUARDADOS_KEY, JSON.stringify(leerFondosGuardados().filter(g => g.id !== id)));
+  } catch {}
 }
 
 /* ==========================================================================
@@ -795,7 +799,7 @@ function borrarAutoguardadoDe(id){
   delete (g.plantillas || {})[id];
   delete (g.ultimaEdicion || {})[id];
   ultimaEdicion = g.ultimaEdicion || {};
-  localStorage.setItem(AUTOGUARDADO_KEY, JSON.stringify(g));
+  try { localStorage.setItem(AUTOGUARDADO_KEY, JSON.stringify(g)); } catch {}
 }
 
 // El aspecto (fondo, color de números, marca, leyenda legal) es global, no de una
@@ -806,7 +810,7 @@ function borrarAspectoGuardado(){
   if (!g) return;
   delete g.app;
   delete g.legal;
-  localStorage.setItem(AUTOGUARDADO_KEY, JSON.stringify(g));
+  try { localStorage.setItem(AUTOGUARDADO_KEY, JSON.stringify(g)); } catch {}
 }
 
 function textoDesdeCuando(ts){
@@ -1480,10 +1484,12 @@ function drawZonasMuertas(){
 const nuevoSticker = img => ({ img, x:540, y:960, esc:1, rot:0, flip:false, op:1 });
 
 // registro de logos de plataforma disponibles en el selector de cada plantilla
+// `placa`: el logo tiene partes oscuras (la palabra "betsur", el "PLUS" de Loto) que sobre
+// el diseño oscuro desaparecían. Ahí se dibuja sobre una placa clara (auditoría 01/11/2026).
 const LOGOS = {
-  betsur:    { nombre:'Betsur',              img:logoBetsur,    w:300, h:80,  zonaW:460, zonaH:190 },
+  betsur:    { nombre:'Betsur',              img:logoBetsur,    w:300, h:80,  zonaW:460, zonaH:190, placa:true },
   quini:     { nombre:'Quini 6',             img:logoQuini,     w:500, h:500, zonaW:640, zonaH:220 },
-  loto:      { nombre:'Loto Plus',           img:logoLoto,      w:546, h:457, zonaW:640, zonaH:220 },
+  loto:      { nombre:'Loto Plus',           img:logoLoto,      w:546, h:457, zonaW:640, zonaH:220, placa:true },
   telekino:  { nombre:'Telekino',            img:logoTelekino,  w:320, h:320, zonaW:520, zonaH:210 },
   telebingo: { nombre:'Patagonia Telebingo', img:logoTelebingo, w:612, h:408, zonaW:700, zonaH:240 },
   casino:    { nombre:'Casinos del Río',     img:logoCasino,    w:919, h:919, zonaW:560, zonaH:230 },
@@ -1499,7 +1505,7 @@ function nuevoLogoSticker(clave){
   if (!L) return null;
   const escala = Math.min(L.zonaW / L.w, L.zonaH / L.h);
   // opacidad plena desde el diseño claro (13/10/2026): al 50% el logo se lavaba sobre el fondo
-  return { img:L.img, x:540, y:160, esc:escala, rot:0, flip:false, op:1, esLogo:true };
+  return { img:L.img, x:540, y:160, esc:escala, rot:0, flip:false, op:1, esLogo:true, placa:!!L.placa };
 }
 
 // cambia el logo de plataforma sin tocar los stickers que cargó la persona a mano
@@ -1803,6 +1809,32 @@ function stkDims(s){
   return { w: s.img.naturalWidth * s.esc, h: s.img.naturalHeight * s.esc };
 }
 
+// recuadro de los píxeles no transparentes de una imagen, en fracciones de su tamaño.
+// Se calcula una vez por imagen.
+const cajasVisibles = new WeakMap();
+function cajaVisible(img){
+  if (cajasVisibles.has(img)) return cajasVisibles.get(img);
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = iw; c.height = ih;
+  const cc = c.getContext('2d');
+  cc.drawImage(img, 0, 0);
+  let caja = { x:0, y:0, w:1, h:1 };
+  try {
+    const px = cc.getImageData(0, 0, iw, ih).data;
+    let x0 = iw, y0 = ih, x1 = -1, y1 = -1;
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++){
+      if (px[(y * iw + x) * 4 + 3] > 24){
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    if (x1 >= 0) caja = { x:x0 / iw, y:y0 / ih, w:(x1 - x0 + 1) / iw, h:(y1 - y0 + 1) / ih };
+  } catch {}   // si el navegador no deja leer los píxeles, la placa cubre la imagen entera
+  cajasVisibles.set(img, caja);
+  return caja;
+}
+
 function drawStickers(P, exportando){
   P.estado.stickers.forEach((s, i) => {
     if (!s.img || !s.img.complete || !s.img.naturalWidth) return;
@@ -1813,6 +1845,16 @@ function drawStickers(P, exportando){
       ctx.translate(s.x, s.y);
       ctx.rotate(s.rot * Math.PI / 180);
       ctx.scale(s.flip ? -1 : 1, 1);
+      if (s.placa && app.diseno === 'oscuro'){
+        // la placa abraza la parte visible del logo, no la imagen entera: el de Loto trae
+        // mucho borde transparente y la placa tapaba el rótulo de la derecha
+        const b = cajaVisible(s.img);
+        const bx = -w/2 + b.x * w, by = -h/2 + b.y * h, bw = b.w * w, bh = b.h * h;
+        const pad = Math.round(Math.min(bw, bh) * 0.14);
+        ctx.fillStyle = '#F2F4F1';
+        rr(bx - pad, by - pad, bw + pad * 2, bh + pad * 2, pad * 1.6);
+        ctx.fill();
+      }
       ctx.drawImage(s.img, -w/2, -h/2, w, h);
       ctx.restore();
     });
@@ -3899,7 +3941,7 @@ const minibingo = {
 Formato exacto:
 {"sorteo":"","fecha":"","hora":"","linea":"","bingo":"","ganadores":[{"tipo":"Línea","carton":"","ag":"","localidad":"","premio":""}],"especial":{"monto":"","estado":"","bolilla":""},"proxFecha":"","proxHora":"","pozo":"","proxBolilla":""}
 Reglas:
-- "linea": los 15 números de la LÍNEA separados por espacio, en el orden en que salieron.
+- "linea": todos los números de la LÍNEA separados por espacio, en el orden en que salieron.
 - "bingo": TODOS los números del BINGO separados por espacio, en orden — son muchos, no cortes.
 - "ganadores": una entrada por fila de la tabla (Línea/Bingo, cartón, agencia, localidad,
   premio solo dígitos).
@@ -3913,7 +3955,8 @@ ${PROMPT_CIERRE}`,
     aplicar(d, E){
       const linea = txt(d.linea), bingo = txt(d.bingo);
       const nL = parseTodos(linea).length, nB = parseTodos(bingo).length;
-      if (nL !== 15) throw new Error(`La LÍNEA trae ${nL} números y no 15. No cambié nada.`);
+      // la Línea es largo variable (el sorteo 1908 salió con 13): el piso solo frena un pegado roto
+      if (nL < 5)    throw new Error(`La LÍNEA trae ${nL} números, parece incompleta. No cambié nada.`);
       if (nB < 15)   throw new Error(`El BINGO trae ${nB} números, parece incompleto. No cambié nada.`);
       if (!Array.isArray(d.ganadores) || !d.ganadores.length)
         throw new Error('Falta la lista de ganadores. No cambié nada.');
@@ -3981,7 +4024,7 @@ ${PROMPT_CIERRE}`,
 
       <div class="card" style="margin-top:14px">
         <h2>Números sorteados</h2>
-        <div class="campo"><label>Línea — los 15 números, separados por espacio</label>
+        <div class="campo"><label>Línea — todos sus números, separados por espacio</label>
           <input type="text" class="mono" data-h="linea" value="${esc(E.linea)}">
           <p class="hint">Cargados: <b data-cuenta="linea">${parseTodos(E.linea).length}</b></p></div>
         <div class="campo"><label>Bingo — todos los números, separados por espacio</label>
@@ -4870,9 +4913,18 @@ const cumple = {
       drawLockup(540 - anchoLockup(h) / 2, 296, h, marca);
     });
 
+    // el confeti, los globos y los brillos no pueden pisar la leyenda de +18: un papelito
+    // caía justo sobre el texto, en el PNG y en el video (auditoría del 01/11/2026)
+    ctx.save();
+    if (!E.sinLegal){
+      ctx.beginPath();
+      ctx.rect(0, 0, W, LEGAL.y - 16);
+      ctx.clip();
+    }
     if (E.animacion === 'sobre') this.animSobre(L, t, ta);
     else if (E.animacion === 'letras') this.animLetras(L, t, ta);
     else this.animConfeti(L, t, ta);
+    ctx.restore();
   },
 
   panel(cont){
