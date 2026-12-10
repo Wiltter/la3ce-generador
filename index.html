@@ -221,9 +221,16 @@
       <select id="diseno">
         <option value="claro">Claro con tarjetas</option>
         <option value="oscuro">Oscuro editorial</option>
+        <option value="navidad">Navidad</option>
       </select>
-      <p class="hint">Vale para todas las plantillas. Cada diseño trae sus propios fondos y
-        colores de número; el PNG y el video salen en el que esté elegido.</p>
+      <div id="navidadExtra" class="campo" style="display:none;margin-top:11px">
+        <label for="mensajeNavidad">Mensaje de la cinta del pie</label>
+        <input type="text" id="mensajeNavidad" maxlength="70">
+        <p class="hint">Va al lado del +18, en todas las plantillas. La leyenda legal sigue
+          entera debajo. Para volver al diseño de siempre, elegí «Claro con tarjetas».</p>
+      </div>
+      <p class="hint">Vale para todas las plantillas menos Cumpleaños. Cada diseño trae sus
+        propios fondos y colores de número; el PNG y el video salen en el que esté elegido.</p>
     </div>
 
     <div class="card">
@@ -366,8 +373,30 @@ const TEMAS = {
     arteVacio:'#1A1D1B', arteRayas:'#262A27', velo:'12,14,13',
     marca:{ c33:'#F3D320', c3ce:'#62BB47', divisor:'rgba(255,255,255,0.25)' },
   },
+  // Navidad (10/12/2026): la referencia que trajeron las chicas. Es el claro con tarjetas
+  // vestido de fiesta: fondo blanco, título rojo con gorro, chips verde y rojo, adornos
+  // ilustrados en los márgenes y la leyenda en una cinta con corona. Misma grilla que el
+  // claro, así que ninguna plantilla mueve su contenido. Se elige y se saca desde
+  // "Diseño de la pieza", cuando ellas quieran volver al de siempre.
+  navidad: {
+    nombre:'Navidad', tarjetas:true, cajas:true, navidad:true,
+    card:'#FFFFFF', fg:'#141414', muted:'#5E625F', suave:'#A3A7A4',
+    verde:'#0F6B3A', tile:'#E8F3EB', numero:'#141414', amarillo:'#F6CF5A',
+    linea:'rgba(20,20,20,0.08)', vacio:'#F4F4F2',
+    banda:'#0F6B3A', bandaTexto:'#FFFFFF', chipFondo:'#FFFFFF', chipBorde:'#0F6B3A',
+    arteVacio:'#E7E7E3', arteRayas:'#D9D9D3', velo:'255,255,255',
+    panel:'#B3122E',
+    marca:{ c33:'#0D151F', c3ce:'#343837', divisor:'rgba(13,21,31,0.30)' },
+  },
 };
 let T = TEMAS.claro;
+// los colores de la fiesta, para los adornos y los detalles del diseño Navidad
+const NAV = {
+  rojo:'#C8102E', rojoOsc:'#8E0A20', rojoClaro:'#E8435A',
+  verde:'#0F6B3A', verdeOsc:'#08451F', verdeClaro:'#2E9B57',
+  dorado:'#D9A43B', doradoClaro:'#F4D27A', doradoOsc:'#9C6F17',
+  copo:'#B9CBD8',
+};
 function tono(c){
   return ({ [C.amarillo]:T.numero, [C.blanco]:T.fg, [C.gris]:T.muted,
             [C.verdeClaro]:T.verde, [C.verde]:T.verde })[c] || c;
@@ -750,7 +779,8 @@ function guardarAhora(){
       plantillas,
       ultimaEdicion,
       // el aspecto es global, no por plantilla
-      app: { fondo: app.fondo, marca: app.marca, colorNumeros: app.colorNumeros, oscurecer: app.oscurecer, diseno: app.diseno },
+      app: { fondo: app.fondo, marca: app.marca, colorNumeros: app.colorNumeros, oscurecer: app.oscurecer, diseno: app.diseno,
+             mensajeNavidad: app.mensajeNavidad },
       legal: $('legal') ? $('legal').value : '',
     }));
   } catch {
@@ -788,6 +818,7 @@ function restaurarAutoguardado(){
     app.marca = g.app.marca || app.marca;
     app.colorNumeros = g.app.colorNumeros || app.colorNumeros;
     if (TEMAS[g.app.diseno]) app.diseno = g.app.diseno;
+    if (typeof g.app.mensajeNavidad === 'string') app.mensajeNavidad = g.app.mensajeNavidad;
     if (typeof g.app.oscurecer === 'number') app.oscurecer = g.app.oscurecer;
   }
   if (typeof g.legal === 'string' && g.legal.trim() && $('legal')) $('legal').value = g.legal;
@@ -873,7 +904,17 @@ const COLORES_NUM_OSCURO = {
   blanco:   { nombre: 'Neutro',                 texto: '#F2F4F1', raya: 'rgba(255,255,255,0.30)', etiqueta: '#8C948F', relleno: 'transparent', bolilla: 'transparent' },
   rojo:     { nombre: 'Rojo',                   texto: '#FF6B6B', raya: '#FF6B6B', etiqueta: '#FF6B6B', relleno: 'transparent', bolilla: 'transparent' },
 };
-const coloresNumDelDiseno = () => app.diseno === 'oscuro' ? COLORES_NUM_OSCURO : COLORES_NUM_CLARO;
+// Navidad: misma lógica que el claro. La de fábrica ("verde", para no romper lo guardado)
+// es la de la referencia: cifras negras y rótulos en rojo.
+const COLORES_NUM_NAVIDAD = {
+  verde:    { nombre: 'Clásico (como la referencia)', texto: '#141414', relleno: '#F3F5F2', bolilla: '#FFFFFF', etiqueta: '#C8102E' },
+  blanco:   { nombre: 'Verde pino',             texto: '#0F6B3A', relleno: '#E6F2EA', bolilla: '#FFFFFF', etiqueta: '#0F6B3A' },
+  rojo:     { nombre: 'Rojo',                   texto: '#B3122E', relleno: '#FCE6EA', bolilla: '#FFFFFF', etiqueta: '#B3122E' },
+  amarillo: { nombre: 'Dorado',                 texto: '#6B4E0A', relleno: '#FBF0CC', bolilla: '#FBF0CC', etiqueta: '#9C6F17' },
+  negro:    { nombre: 'Negro',                  texto: '#FFFFFF', relleno: '#141414', bolilla: '#141414', etiqueta: '#141414' },
+};
+const coloresNumDelDiseno = () => app.diseno === 'oscuro' ? COLORES_NUM_OSCURO
+  : app.diseno === 'navidad' ? COLORES_NUM_NAVIDAD : COLORES_NUM_CLARO;
 const colorNumActual = () => { const L = coloresNumDelDiseno(); return L[app.colorNumeros] || L.verde; };
 
 /* Fondos de la pieza — todos claros desde el 13/10/2026.
@@ -959,7 +1000,46 @@ const FONDOS_OSCURO = {
     legal: '#C9CEC9', rayaLegal: 'rgba(255,255,255,0.18)',
   },
 };
-const fondosDelDiseno = () => app.diseno === 'oscuro' ? FONDOS_OSCURO : FONDOS_CLARO;
+// mismas claves otra vez. "copos" siembra copitos tenues por todo el fondo.
+const FONDOS_NAVIDAD = {
+  verde: {
+    nombre: 'Blanco nieve',
+    base: '#FFFFFF',
+    glows: [],
+    titulo: '#C8102E', sub: '#0F6B3A',
+    legal: '#5E625F', rayaLegal: 'rgba(20,20,20,0.10)',
+  },
+  mixto: {
+    nombre: 'Blanco con copos',
+    base: '#FFFFFF', copos: true,
+    glows: [ { c:[185,203,216], a:.18, x:.5, y:.05, r:.9 } ],
+    titulo: '#C8102E', sub: '#0F6B3A',
+    legal: '#5E625F', rayaLegal: 'rgba(20,20,20,0.10)',
+  },
+  amarillo: {
+    nombre: 'Crema',
+    base: '#FFF9EE',
+    glows: [ { c:[217,164,59], a:.10, x:.5, y:.10, r:.85 } ],
+    titulo: '#C8102E', sub: '#0F6B3A',
+    legal: '#6A6450', rayaLegal: 'rgba(28,24,6,0.12)',
+  },
+  grafito: {
+    nombre: 'Verde nieve',
+    base: '#F1F6F2',
+    glows: [ { c:[15,107,58], a:.06, x:.5, y:.10, r:.85 } ],
+    titulo: '#C8102E', sub: '#0F6B3A',
+    legal: '#4F6157', rayaLegal: 'rgba(16,35,26,0.12)',
+  },
+  imagen: {
+    nombre: 'Imagen propia',
+    base: '#FFFFFF',
+    glows: [],
+    titulo: '#C8102E', sub: '#0F6B3A',
+    legal: '#3F4D45', rayaLegal: 'rgba(16,35,26,0.16)',
+  },
+};
+const fondosDelDiseno = () => app.diseno === 'oscuro' ? FONDOS_OSCURO
+  : app.diseno === 'navidad' ? FONDOS_NAVIDAD : FONDOS_CLARO;
 const fondoActual = () => fondosDelDiseno()[app.fondo] || fondosDelDiseno().verde;
 
 function drawFondo(){
@@ -983,6 +1063,334 @@ function drawFondo(){
     gr.addColorStop(1, `rgba(${g.c.join(',')},0)`);
     ctx.fillStyle = gr;
     ctx.fillRect(0, 0, W, H);
+  });
+
+  // copitos tenues sembrados con semilla fija: la vista previa, el PNG y el video iguales
+  if (F.copos){
+    const rnd = azar(1225);
+    for (let i = 0; i < 46; i++){
+      const x = rnd() * W, y = 120 + rnd() * (H - 240);
+      copo(x, y, 7 + rnd() * 10, 'rgba(160,184,201,0.32)', 1.6);
+    }
+  }
+}
+
+/* ==========================================================================
+   ADORNOS DE NAVIDAD (10/12/2026)
+   ==========================================================================
+   Ilustraciones de la pieza, dibujadas con figuras (sin imágenes), a color y con volumen,
+   como en la referencia que trajeron las chicas. No son íconos de interfaz: los íconos de
+   la herramienta siguen siendo de Tabler. Viven en los márgenes (0–66 y 1014–1080) y en
+   los huecos, nunca encima de un número. Todos dibujan en el ctx que esté puesto, así
+   salen iguales en la vista previa, el PNG y el video.                                  */
+
+function conSombra(blur, dy, color, fn){
+  ctx.save();
+  ctx.shadowColor = color || 'rgba(0,0,0,0.18)';
+  ctx.shadowBlur = blur; ctx.shadowOffsetY = dy;
+  fn();
+  ctx.restore();
+}
+
+// copo de nieve de seis brazos con ramitas
+function copo(x, y, r, color, lw){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color || NAV.copo;
+  ctx.lineWidth = lw || Math.max(1.6, r * 0.11);
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 6; k++){
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+    ctx.moveTo(0, -r * 0.55); ctx.lineTo(-r * 0.24, -r * 0.78);
+    ctx.moveTo(0, -r * 0.55); ctx.lineTo( r * 0.24, -r * 0.78);
+    ctx.moveTo(0, -r * 0.28); ctx.lineTo(-r * 0.14, -r * 0.42);
+    ctx.moveTo(0, -r * 0.28); ctx.lineTo( r * 0.14, -r * 0.42);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// destello de cuatro puntas (los brillitos dorados)
+function destello(x, y, r, color){
+  const k = r * 0.16;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x + k, y - k, x + r, y);
+  ctx.quadraticCurveTo(x + k, y + k, x, y + r);
+  ctx.quadraticCurveTo(x - k, y + k, x - r, y);
+  ctx.quadraticCurveTo(x - k, y - k, x, y - r);
+  ctx.fillStyle = color || NAV.dorado;
+  ctx.fill();
+}
+
+// estrella de cinco puntas con relleno dorado y canto más oscuro
+function estrella(x, y, r, rot){
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot || 0);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++){
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2);
+  }
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, NAV.doradoClaro); g.addColorStop(1, NAV.dorado);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = NAV.doradoOsc; ctx.lineWidth = Math.max(1, r * 0.08);
+  ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.restore();
+}
+
+// una hoja de acebo, de (0,0) hacia `ang`, con tres puntas por lado
+function hojaAcebo(x, y, largo, ang, claro){
+  const w = largo * 0.44;
+  const borde = [[0,0],[.12,-.26],[.2,-.5],[.32,-.32],[.47,-.56],[.6,-.36],[.75,-.5],[.86,-.24],[1,0]];
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(ang);
+  ctx.beginPath();
+  borde.forEach(([u, v]) => ctx.lineTo(u * largo, v * w));
+  [...borde].reverse().forEach(([u, v]) => ctx.lineTo(u * largo, -v * w));
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
+  g.addColorStop(0, claro ? NAV.verdeClaro : NAV.verde);
+  g.addColorStop(1, NAV.verdeOsc);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = Math.max(1, largo * 0.035);
+  ctx.beginPath(); ctx.moveTo(largo * 0.08, 0); ctx.lineTo(largo * 0.9, 0); ctx.stroke();
+  ctx.restore();
+}
+
+function baya(x, y, r){
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, NAV.rojoClaro); g.addColorStop(1, NAV.rojoOsc);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.38, r * 0.22, 0, Math.PI * 2); ctx.fill();
+}
+
+// ramito de acebo: dos o tres hojas abiertas y tres bayas en el centro
+function acebo(x, y, s, rot, tres){
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot || 0);
+  conSombra(s * 0.12, s * 0.05, 'rgba(0,0,0,0.16)', () => {
+    hojaAcebo(0, 0, s, Math.PI * 1.08, false);
+    hojaAcebo(0, 0, s, -Math.PI * 0.08, true);
+    if (tres) hojaAcebo(0, 0, s * 0.85, -Math.PI * 0.55, false);
+  });
+  const b = s * 0.15;
+  baya(-b * 0.9, -b * 0.3, b); baya(b * 0.9, -b * 0.3, b); baya(0, b * 0.75, b);
+  ctx.restore();
+}
+
+// moño de regalo: dos lazos, dos colas con corte en V y el nudo
+function mono(x, y, s, color, rot){
+  const c = color || NAV.rojo;
+  const osc = c === NAV.rojo ? NAV.rojoOsc : NAV.doradoOsc;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot || 0);
+  conSombra(s * 0.14, s * 0.06, 'rgba(0,0,0,0.2)', () => {
+    // colas
+    ctx.fillStyle = osc;
+    [-1, 1].forEach(l => {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(l * s * 0.38, s * 0.78);
+      ctx.lineTo(l * s * 0.24, s * 0.68);
+      ctx.lineTo(l * s * 0.16, s * 0.84);
+      ctx.lineTo(l * s * 0.02, s * 0.06);
+      ctx.closePath(); ctx.fill();
+    });
+    // lazos
+    [-1, 1].forEach(l => {
+      const g = ctx.createLinearGradient(l * s * 0.6, -s * 0.3, 0, s * 0.2);
+      g.addColorStop(0, c); g.addColorStop(1, osc);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(l * s * 0.35, -s * 0.62, l * s * 0.82, -s * 0.42, l * s * 0.66, -s * 0.02);
+      ctx.bezierCurveTo(l * s * 0.56, s * 0.24, l * s * 0.24, s * 0.16, 0, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = Math.max(1, s * 0.04);
+      ctx.beginPath();
+      ctx.moveTo(l * s * 0.12, -s * 0.08);
+      ctx.quadraticCurveTo(l * s * 0.42, -s * 0.36, l * s * 0.6, -s * 0.14);
+      ctx.stroke();
+    });
+  });
+  ctx.fillStyle = c;
+  rr(-s * 0.12, -s * 0.12, s * 0.24, s * 0.24, s * 0.08); ctx.fill();
+  ctx.restore();
+}
+
+// bola de árbol colgando de un hilo que baja desde `yHilo`
+function bola(x, y, r, color, yHilo){
+  if (yHilo != null){
+    ctx.strokeStyle = 'rgba(120,96,40,0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x, yHilo); ctx.lineTo(x, y - r - r * 0.3); ctx.stroke();
+  }
+  ctx.fillStyle = NAV.dorado;
+  rr(x - r * 0.28, y - r - r * 0.3, r * 0.56, r * 0.38, r * 0.08); ctx.fill();
+  conSombra(r * 0.5, r * 0.2, 'rgba(0,0,0,0.18)', () => {
+    const osc = color === NAV.verde ? NAV.verdeOsc : color === NAV.dorado ? NAV.doradoOsc : NAV.rojoOsc;
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, color === NAV.dorado ? NAV.doradoClaro : color === NAV.verde ? NAV.verdeClaro : NAV.rojoClaro);
+    g.addColorStop(1, osc);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  });
+  // franja dorada y brillo
+  ctx.strokeStyle = 'rgba(244,210,122,0.85)'; ctx.lineWidth = Math.max(1.2, r * 0.12);
+  ctx.beginPath(); ctx.ellipse(x, y, r * 0.98, r * 0.28, 0, 0, Math.PI); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.2, r * 0.12, -0.6, 0, Math.PI * 2); ctx.fill();
+}
+
+// gorro de Papá Noel apoyado en (x, y) = el centro del borde de piel
+function gorro(x, y, s, rot){
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot || 0);
+  conSombra(s * 0.12, s * 0.05, 'rgba(0,0,0,0.22)', () => {
+    const g = ctx.createLinearGradient(-s * 0.5, -s, s * 0.6, 0);
+    g.addColorStop(0, NAV.rojoClaro); g.addColorStop(0.55, NAV.rojo); g.addColorStop(1, NAV.rojoOsc);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.52, 0);
+    ctx.bezierCurveTo(-s * 0.5, -s * 0.62, -s * 0.1, -s * 0.98, s * 0.42, -s * 0.9);
+    ctx.bezierCurveTo(s * 0.72, -s * 0.86, s * 0.86, -s * 0.62, s * 0.82, -s * 0.42);
+    ctx.bezierCurveTo(s * 0.7, -s * 0.6, s * 0.48, -s * 0.66, s * 0.36, -s * 0.5);
+    ctx.bezierCurveTo(s * 0.46, -s * 0.3, s * 0.5, -s * 0.12, s * 0.52, 0);
+    ctx.closePath(); ctx.fill();
+  });
+  // piel: una fila de bollitos blancos sobre una base redondeada
+  ctx.fillStyle = '#FFFFFF';
+  rr(-s * 0.62, -s * 0.12, s * 1.24, s * 0.28, s * 0.14); ctx.fill();
+  ctx.fillStyle = '#F2F2F2';
+  for (let i = 0; i < 6; i++){
+    ctx.beginPath();
+    ctx.arc(-s * 0.5 + i * s * 0.2, -s * 0.02 + (i % 2 ? s * 0.03 : 0), s * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 1.5;
+  rr(-s * 0.62, -s * 0.12, s * 1.24, s * 0.28, s * 0.14); ctx.stroke();
+  // pompón
+  const pg = ctx.createRadialGradient(s * 0.78, -s * 0.46, s * 0.02, s * 0.82, -s * 0.4, s * 0.18);
+  pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#E4E4E4');
+  ctx.fillStyle = pg;
+  ctx.beginPath(); ctx.arc(s * 0.82, -s * 0.4, s * 0.16, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// arbolito: (x, y) = base del tronco; s = alto total
+function arbolito(x, y, s){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#7A4A22';
+  rr(-s * 0.07, -s * 0.14, s * 0.14, s * 0.14, s * 0.02); ctx.fill();
+  conSombra(s * 0.08, s * 0.04, 'rgba(0,0,0,0.18)', () => {
+    [[0.12, 0.31, 0.40], [0.36, 0.25, 0.33], [0.58, 0.19, 0.28]].forEach(([b, ancho, alto], i) => {
+      const yb = -s * b, yt = yb - s * alto * 1.35;
+      const g = ctx.createLinearGradient(-s * ancho, yt, s * ancho, yb);
+      g.addColorStop(0, i === 2 ? NAV.verdeClaro : NAV.verde); g.addColorStop(1, NAV.verdeOsc);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, yt);
+      ctx.lineTo(s * ancho, yb);
+      ctx.quadraticCurveTo(0, yb + s * 0.05, -s * ancho, yb);
+      ctx.closePath(); ctx.fill();
+    });
+  });
+  [[-0.11, -0.2, NAV.rojo], [0.12, -0.27, NAV.dorado], [-0.05, -0.44, NAV.dorado],
+   [0.08, -0.52, NAV.rojo], [0.0, -0.7, NAV.rojo]].forEach(([u, v, c]) => {
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(s * u, s * v, s * 0.035, 0, Math.PI * 2); ctx.fill();
+  });
+  estrella(0, -s * 0.96, s * 0.1, 0);
+  ctx.restore();
+}
+
+// regalo: (x, y) = centro de la base; s = ancho de la caja
+function regalo(x, y, s){
+  ctx.save();
+  ctx.translate(x, y);
+  conSombra(s * 0.14, s * 0.06, 'rgba(0,0,0,0.2)', () => {
+    const g = ctx.createLinearGradient(-s / 2, 0, s / 2, 0);
+    g.addColorStop(0, NAV.doradoClaro); g.addColorStop(1, NAV.dorado);
+    ctx.fillStyle = g;
+    rr(-s * 0.44, -s * 0.72, s * 0.88, s * 0.72, s * 0.05); ctx.fill();
+  });
+  ctx.fillStyle = NAV.doradoClaro;
+  rr(-s * 0.5, -s * 0.84, s, s * 0.18, s * 0.04); ctx.fill();
+  ctx.fillStyle = NAV.rojo;
+  ctx.fillRect(-s * 0.08, -s * 0.84, s * 0.16, s * 0.84);
+  ctx.fillRect(-s * 0.5, -s * 0.8, s, s * 0.1);
+  mono(0, -s * 0.86, s * 0.42, NAV.rojo);
+  ctx.restore();
+}
+
+// guirnalda: un cordón que cuelga de borde a borde y pasa por detrás de las tarjetas
+const GUIRNALDA = { y:590, panza:96 };
+const yGuirnalda = x => {
+  const t = x / W;
+  return GUIRNALDA.y + 4 * GUIRNALDA.panza * t * (1 - t) * 0.35;
+};
+function guirnalda(){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(156,111,23,0.55)';
+  ctx.lineWidth = 2.4;
+  // solo en los márgenes: en el medio "pasa por detrás" del contenido. Dibujarlo entero
+  // cruzaba los números de las plantillas que no tienen tarjeta a esa altura (Telebingo).
+  [[-10, 68], [1012, W + 10]].forEach(([desde, hasta]) => {
+    ctx.beginPath();
+    for (let x = desde; x <= hasta; x += 6) ctx.lineTo(x, yGuirnalda(x));
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// corona de hojas para el +18 del pie
+function corona(x, y, r){
+  ctx.save();
+  // anillo verde de base y hojitas encimadas en el sentido del aro
+  ctx.strokeStyle = NAV.verdeOsc; ctx.lineWidth = r * 0.34;
+  ctx.beginPath(); ctx.arc(x, y, r * 0.84, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 28; i++){
+    const a = i / 28 * Math.PI * 2, rad = r * (i % 2 ? 0.7 : 0.96);
+    hojaAcebo(x + Math.cos(a) * rad, y + Math.sin(a) * rad, r * 0.4,
+              a + Math.PI / 2 + (i % 2 ? 0.25 : -0.25), i % 3 === 0);
+  }
+  [0.4, 1.5, 2.6, 3.7, 4.8, 5.9].forEach(a => baya(x + Math.cos(a) * r * 0.98, y + Math.sin(a) * r * 0.98, r * 0.11));
+  ctx.restore();
+}
+
+// lo que va DETRÁS del contenido: guirnalda con lo que cuelga y los adornos de los márgenes
+function adornosFondo(){
+  marco(() => {
+    guirnalda();
+    bola(36, 772, 22, NAV.rojo, yGuirnalda(36));
+    bola(1044, 690, 20, NAV.verde, yGuirnalda(1044));
+    ctx.strokeStyle = 'rgba(120,96,40,0.45)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(46, yGuirnalda(46)); ctx.lineTo(46, 1000); ctx.stroke();
+    estrella(46, 1022, 20, 0.1);
+    copo(300, 300, 16);
+    copo(40, 1340, 17);
+    copo(1046, 868, 18);
+    copo(1048, 1540, 15);
+    destello(1040, 1010, 12);
+    destello(30, 1180, 10);
+    destello(36, 640, 9);
+    arbolito(1045, 1262, 112);
+  });
+}
+
+// lo que va DELANTE: regalo y acebo de las esquinas de abajo (sobre los márgenes)
+function adornosFrente(){
+  marco(() => {
+    regalo(1036, 1728, 60);
+    acebo(44, 1690, 40, -0.25, true);
   });
 }
 
@@ -1045,10 +1453,69 @@ function drawHeader(titulo, plataforma){
     tracked(t, 1004, 316, 4, 'right');
 
     const p = tituloCaso(plataforma);
-    ctx.fillStyle = F.titulo;
-    ctx.font = `900 ${fit(p, 900, 108, 900)}px ${FF}`;
-    tracked(p, 72, 428, -2, 'left');
+    ctx.fillStyle = T.navidad ? NAV.rojo : F.titulo;
+    // en Navidad el título deja lugar al acebo que va a su derecha
+    const tam = fit(p, T.navidad ? 860 : 900, 108, 900);
+    ctx.font = `900 ${tam}px ${FF}`;
+    const ancho = tracked(p, 72, 428, -2, 'left');
+
+    // Navidad: gorro de Papá Noel sobre la última letra y un ramito de acebo al lado
+    if (T.navidad && p.trim()){
+      const ult = [...p.trim()].pop();
+      const m = ctx.measureText(ult);
+      const alto = m.actualBoundingBoxAscent || tam * 0.7;
+      const cx = 72 + ancho - m.width / 2;
+      const s = Math.max(m.width * 0.92, tam * 0.42);
+      gorro(cx + s * 0.06, 428 - alto + s * 0.05, s, 0.26);
+      acebo(Math.min(72 + ancho + 40, 1040), 414, tam * 0.28, 0.15, false);
+    }
   });
+}
+
+// pie de Navidad: corona con el +18 y una cinta con el mensaje; la leyenda entera va debajo
+function drawPieNavidad(texto){
+  const F = fondoActual();
+  const cy = LEGAL.y + 34, R = 40, cx = 104;
+  if (app.fondo === 'imagen' && app.fondoImg){
+    const v = ctx.createLinearGradient(0, LEGAL.y - 80, 0, H);
+    v.addColorStop(0, `rgba(${T.velo},0)`); v.addColorStop(0.3, `rgba(${T.velo},0.9)`);
+    ctx.fillStyle = v; ctx.fillRect(0, LEGAL.y - 80, W, H - LEGAL.y + 80);
+  }
+
+  // cinta: píldora blanca con borde rojo, del círculo al margen derecho
+  const x0 = cx + R - 6, x1 = 1000, h = 56, y0 = cy - h / 2;
+  ctx.fillStyle = '#FFFFFF';
+  rr(x0, y0, x1 - x0, h, h / 2); ctx.fill();
+  ctx.strokeStyle = NAV.rojo; ctx.lineWidth = 2.5;
+  rr(x0, y0, x1 - x0, h, h / 2); ctx.stroke();
+  const msg = (app.mensajeNavidad || '').trim();
+  if (msg){
+    ctx.fillStyle = T.fg;
+    ctx.font = `600 ${fit(msg, x1 - x0 - 110, 23, 600)}px ${FF}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(msg, (x0 + 40 + x1 - 30) / 2, cy + 8);
+    ctx.textAlign = 'left';
+  }
+  acebo(x1 - 6, y0 + 4, 30, 0.2, false);
+
+  // corona con el +18 adentro
+  corona(cx, cy, R);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.66, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = NAV.verde; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.66, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = NAV.verde;
+  ctx.font = `900 24px ${FF}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('+18', cx, cy + 8.5);
+  ctx.textAlign = 'left';
+  mono(cx - R * 0.62, cy - R * 0.72, 26, NAV.rojo, -0.35);
+
+  // la leyenda completa, chica, debajo de la cinta
+  ctx.fillStyle = F.legal;
+  ctx.font = `500 15.5px ${FF}`;
+  wrap(texto, 880).slice(0, 2)
+     .forEach((ln, i) => ctx.fillText(ln, 104 - R + 4, cy + R + 30 + i * 21));
 }
 
 function drawPieLegal(texto, colores){
@@ -1293,15 +1760,25 @@ function drawChipsDuo(y, items, cfg){
   const total = anchos.reduce((a, b) => a + b, 0) + gap * Math.max(0, items.length - 1);
   let x = 540 - total / 2;
 
+  // Navidad: los chips alternan verde y rojo, con acebo antes y un copo después
+  if (T.navidad && items.length){
+    const xi = x, xf = x + total;
+    marco(() => {
+      if (xi > 60) acebo(xi - 30, y + alto / 2, 30, 0.1, false);
+      if (xf < W - 60) copo(xf + 32, y + alto / 2, 17);
+    });
+  }
+
   items.forEach(([t, color], i) => {
     const w = anchos[i], x0 = x;
     marco(() => {
+      const nav = T.navidad ? (i % 2 ? NAV.rojo : NAV.verde) : null;
       ctx.fillStyle = T.chipFondo;
       rr(x0, y, w, alto, alto / 2); ctx.fill();
-      ctx.strokeStyle = T.chipBorde; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = nav || T.chipBorde; ctx.lineWidth = nav ? 3 : 2.5;
       rr(x0, y, w, alto, alto / 2); ctx.stroke();
-      ctx.fillStyle = color === C.amarillo ? T.verde : T.fg;
-      ctx.font = `700 ${font}px ${FF}`;
+      ctx.fillStyle = nav || (color === C.amarillo ? T.verde : T.fg);
+      ctx.font = `${nav ? 800 : 700} ${font}px ${FF}`;
       tracked(t, x0 + w / 2, y + alto / 2 + font * 0.36, tracking, 'center');
     });
     x += w + gap;
@@ -1312,7 +1789,7 @@ function drawChipsDuo(y, items, cfg){
 function drawPanelPozo(y0, titulo, fecha, subLabel, monto){
   const h = 278;
   aparecer(540, y0 + h / 2, e => {
-    tarjeta(70, y0, 940, h, 36, T.verde);
+    tarjeta(70, y0, 940, h, 36, T.panel || T.verde);
 
     ctx.fillStyle = 'rgba(255,255,255,0.78)';
     ctx.font = `700 22px ${FF}`;
@@ -1442,7 +1919,7 @@ function drawTabla(cols, filas, top, bottom, cfg){
 function drawPanelProximo(y0, lineas){
   const PASO = 60, h = 36 + PASO * lineas.length;
   aparecer(540, y0 + h / 2, e => {
-    tarjeta(70, y0, 940, h, 30, T.verde);
+    tarjeta(70, y0, 940, h, 30, T.panel || T.verde);
     lineas.forEach(([etiqueta, valor], i) => {
       const yb = y0 + 36 + PASO * i + 30;
       ctx.fillStyle = 'rgba(255,255,255,0.78)';
@@ -1622,13 +2099,19 @@ function olvidarClave(){
   localStorage.removeItem(CLAVE_STORAGE_KEY);
 }
 
-async function detectarBackend(){
+// Supabase "duerme" las funciones que no se usan: el primer ping del día puede fallar o
+// tardar. Antes, si fallaba una vez, el botón no aparecía hasta recargar la página y las
+// chicas no tenían cómo traer los datos (10/12/2026). Ahora reintenta dos veces más.
+async function detectarBackend(intento = 1){
   try {
-    const r = await fetch(API_BASE + '/salud', { method: 'GET', headers: HEADERS_SUPABASE });
+    const r = await fetch(API_BASE + '/salud', {
+      method: 'GET', headers: HEADERS_SUPABASE, signal: AbortSignal.timeout(15000),
+    });
     backendDisponible = r.ok;
   } catch { backendDisponible = false; }
   // si el ping tarda y ya se había dibujado el panel sin el botón, se vuelve a dibujar
   if (backendDisponible) plantilla().panel($('panelPlantilla'));
+  else if (intento < 3) setTimeout(() => detectarBackend(intento + 1), intento * 4000);
 }
 
 const PROMPT_CIERRE =
@@ -1728,13 +2211,23 @@ function conectarCargaRapida(cont, P){
       btnAuto.disabled = true;
       avisarAuto('Buscando el último sorteo…', true);
       try {
-        const r = await fetch(API_BASE + '/resultados', {
-          method: 'POST',
-          headers: { ...HEADERS_SUPABASE, 'content-type': 'application/json', 'x-clave': clave },
-          // "turno" solo lo usa Quiniela; en el resto queda undefined y JSON.stringify
-          // lo descarta solo, así que no hace falta ramificar por juego acá
-          body: JSON.stringify({ juego: P.jsonJuego, turno: P.estado.turnoPedido }),
-        });
+        // tope de 2 minutos: Loto Ganadores puede tardar uno. Sin tope, si el servidor se
+        // colgaba el botón quedaba en "Buscando…" para siempre.
+        let r;
+        try {
+          r = await fetch(API_BASE + '/resultados', {
+            method: 'POST',
+            headers: { ...HEADERS_SUPABASE, 'content-type': 'application/json', 'x-clave': clave },
+            // "turno" solo lo usa Quiniela y Pozo; en el resto queda undefined y
+            // JSON.stringify lo descarta solo, así que no hace falta ramificar por juego acá
+            body: JSON.stringify({ juego: P.jsonJuego, turno: P.estado.turnoPedido }),
+            signal: AbortSignal.timeout(120000),
+          });
+        } catch (e) {
+          throw new Error(e && e.name === 'TimeoutError'
+            ? 'El servidor tardó demasiado. Probá de nuevo en un minuto o cargalo a mano.'
+            : 'No hay conexión con el servidor. Revisá internet y probá de nuevo.');
+        }
         const data = await r.json().catch(() => ({}));
         if (r.status === 401){
           // la clave guardada está mal (o alguien apretó Cancelar antes y quedó ''):
@@ -2242,10 +2735,10 @@ const quini = {
     plataforma: 'QUINI 6',
     fecha: 'DATOS DE EJEMPLO',
     grupos: [
-      { nombre:'TRADICIONAL PRIMER SORTEO', nums:'00 01 10 11 00 01' },
-      { nombre:'LA SEGUNDA DEL QUINI',      nums:'00 01 10 11 00 01' },
-      { nombre:'LA REVANCHA',               nums:'00 01 10 11 00 01' },
-      { nombre:'EL QUINI QUE SIEMPRE SALE', nums:'00 01 10 11 00 01' },
+      { nombre:'TRADICIONAL PRIMER SORTEO', nums:'11 11 11 11 11 11' },
+      { nombre:'LA SEGUNDA DEL QUINI',      nums:'11 11 11 11 11 11' },
+      { nombre:'LA REVANCHA',               nums:'11 11 11 11 11 11' },
+      { nombre:'EL QUINI QUE SIEMPRE SALE', nums:'11 11 11 11 11 11' },
     ],
     proxFecha: 'EJEMPLO',
     pozo: '11111',
@@ -2358,15 +2851,15 @@ const lotoResultados = {
     titulo: 'RESULTADOS DEL SORTEO',
     plataforma: 'LOTO PLUS',
     fecha: 'DATOS DE EJEMPLO',
-    numeroPlus: '00',
+    numeroPlus: '11',
     grupos: [
-      { nombre:'TRADICIONAL', nums:'00 01 10 11 00 01' },
-      { nombre:'MATCH',       nums:'00 01 10 11 00 01' },
-      { nombre:'DESQUITE',    nums:'00 01 10 11 00 01' },
-      { nombre:'SALE O SALE', nums:'00 01 10 11 00 01' },
+      { nombre:'TRADICIONAL', nums:'11 11 11 11 11 11' },
+      { nombre:'MATCH',       nums:'11 11 11 11 11 11' },
+      { nombre:'DESQUITE',    nums:'11 11 11 11 11 11' },
+      { nombre:'SALE O SALE', nums:'11 11 11 11 11 11' },
     ],
     proxFecha: 'EJEMPLO',
-    pozo: '11111000000',
+    pozo: '11111111111',
     sufijo: '',
     logo: 'loto',
     stickers: [ nuevoLogoSticker('loto') ], stkSel: -1,
@@ -2802,11 +3295,11 @@ const telekino = {
   estado: {
     titulo: 'ÚLTIMO SORTEO',
     plataforma: 'TELEKINO',
-    sorteo: '0000',
+    sorteo: '1111',
     fecha: 'DATOS DE EJEMPLO',
     grupos: [
-      { nombre:'TELEKINO', nums:'00 01 10 11 00 01 10 11 00 01 10 11 00 01 10' },
-      { nombre:'REKINO',   nums:'00 01 10 11 00 01 10 11 00 01 10 11 00 01 10' },
+      { nombre:'TELEKINO', nums:'11 11 11 11 11 11 11 11 11 11 11 11 11 11 11' },
+      { nombre:'REKINO',   nums:'11 11 11 11 11 11 11 11 11 11 11 11 11 11 11' },
     ],
     proxFecha: 'EJEMPLO',
     pozo: '1111',
@@ -2923,15 +3416,15 @@ const telebingo = {
   estado: {
     titulo: 'GANADORES DEL SORTEO',
     plataforma: 'PATAGONIA TELEBINGO',
-    sorteo: '000',
+    sorteo: '111',
     fecha: 'DATOS DE EJEMPLO',
     // Ejemplos imposibles de confundir con un sorteo real: acá se publican cartones y
     // localidades de gente que cobró un premio, así que un dato de fábrica que "parezca
     // real" es el que más caro sale si se sube sin reemplazar.
     ganadores: [
-      { ronda:1, tipo:'Línea', carton:'000000', ag:'0-0', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
+      { ronda:1, tipo:'Línea', carton:'111111', ag:'1-1', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
       { ronda:1, tipo:'Bingo', carton:'111111', ag:'1-1', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
-      { ronda:2, tipo:'Línea', carton:'000000', ag:'0-0', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
+      { ronda:2, tipo:'Línea', carton:'111111', ag:'1-1', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
       { ronda:2, tipo:'Bingo', carton:'111111', ag:'1-1', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
     ],
     nota: 'En caso de divergencia entre este contenido y los extractos oficiales de Lotería de Río Negro, tendrán plena validez estos últimos.',
@@ -3192,6 +3685,14 @@ const QUINIELA_TURNOS = ['LA PREVIA', 'EL PRIMERO', 'MATUTINA', 'VESPERTINA', 'N
 const QUINIELA_ULTIMO = 'ULTIMO';
 // tonos del extracto oficial: banda clara, texto oscuro encima
 const QUINIELA_TONOS  = ['#EFCF6B', '#87C68A', '#8AD3EA', '#A9AAE0'];
+// Navidad: cada lotería con su borde y su primera cifra en dorado, rojo, dorado y verde,
+// como en la referencia (en el orden Neuquina, Rionegrina, Ciudad, Provincia). `adorno` es lo que va colgado de la esquina de su tarjeta.
+const QUINIELA_NAVIDAD = [
+  { borde:'#D9A43B', cabeza:'#FFF7E2', primera:'#F4D27A', textoPrimera:'#2B1F00', adorno:'mono' },
+  { borde:'#C8102E', cabeza:'#FFF0F2', primera:'#D7263D', textoPrimera:'#FFFFFF', adorno:'acebo' },
+  { borde:'#D9A43B', cabeza:'#FFF7E2', primera:'#F4D27A', textoPrimera:'#2B1F00', adorno:'acebo' },
+  { borde:'#1E7A3E', cabeza:'#EEF7F0', primera:'#A6DDB0', textoPrimera:'#0A3A1E', adorno:'mono' },
+];
 
 // nombre de lotería (tal cual lo escribe o pega la persona) → su logo oficial.
 // Normalizado sin acentos para que "Lotería" / "Loteria" / mayúsculas o minúsculas
@@ -3232,14 +3733,14 @@ const quiniela = {
     // unos. Es la plantilla donde más fácil pasa desapercibido un dato viejo (son cuatro
     // columnas casi idénticas), así que el estado de fábrica tiene que cantar solo.
     loterias: [
-      { nombre:'LA NEUQUINA', codigo:'0000-00:00',
-        nums:'0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111 0000 0001 0010 0011' },
-      { nombre:'LA RIONEGRINA', codigo:'0000-00:00',
-        nums:'0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111 0000 0001 0010 0011' },
-      { nombre:'LOTERÍA DE LA CIUDAD', codigo:'0000-00:00',
-        nums:'0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111 0000 0001 0010 0011' },
-      { nombre:'LOTERÍA DE LA PROVINCIA', codigo:'0000-00:00',
-        nums:'0000 0001 0010 0011 0100 0101 0110 0111 1000 1001 1010 1011 1100 1101 1110 1111 0000 0001 0010 0011' },
+      { nombre:'LA NEUQUINA', codigo:'1111-11:11',
+        nums:'1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111' },
+      { nombre:'LA RIONEGRINA', codigo:'1111-11:11',
+        nums:'1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111' },
+      { nombre:'LOTERÍA DE LA CIUDAD', codigo:'1111-11:11',
+        nums:'1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111' },
+      { nombre:'LOTERÍA DE LA PROVINCIA', codigo:'1111-11:11',
+        nums:'1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111' },
     ],
     // sin logo de plataforma: el encabezado de cada columna ya identifica a las cuatro
     logo: '',
@@ -3289,7 +3790,10 @@ ${PROMPT_CIERRE}`,
 
       if (txt(d.turno))     E.turno = txt(d.turno).toUpperCase();
       if (txt(d.fecha))     E.fecha = txt(d.fecha);
-      if (txt(d.caducidad)) E.caducidad = txt(d.caducidad);
+      // la caducidad que no vino se BORRA: quedaba la del sorteo anterior bajo la fecha
+      // nueva (Río Negro dejó de publicarla en dic/2026; la trae IJAN cuando contesta)
+      const sinCaducidad = 'caducidad' in d && !txt(d.caducidad);
+      if ('caducidad' in d) E.caducidad = txt(d.caducidad);
       cambios.forEach(c => {
         const L = E.loterias[c.i];
         if ('nombre' in c) L.nombre = c.nombre;
@@ -3297,9 +3801,10 @@ ${PROMPT_CIERRE}`,
         if ('nums'   in c) L.nums   = c.nums;
       });
 
+      const avisoCad = sinCaducidad ? ' — ojo: la caducidad no vino, escribila a mano' : '';
       return vacias
-        ? `${n} lotería(s) cargadas — ojo: ${vacias} quedaron sin cifras, completalas a mano`
-        : `${n} lotería(s) cargadas`;
+        ? `${n} lotería(s) cargadas — ojo: ${vacias} quedaron sin cifras, completalas a mano${avisoCad}`
+        : `${n} lotería(s) cargadas${avisoCad}`;
     },
   },
 
@@ -3320,7 +3825,11 @@ ${PROMPT_CIERRE}`,
     marco(() => {
       ctx.fillStyle = colorNumActual().etiqueta;
       ctx.font = `900 ${fit(tu, 860, 34, 900)}px ${FF}`;
-      tracked(tu, 540, 552, 7, 'center');
+      const anchoTu = tracked(tu, 540, 552, 7, 'center');
+      if (T.navidad && tu){
+        destello(540 - anchoTu / 2 - 30, 540, 13);
+        destello(540 + anchoTu / 2 + 30, 540, 13);
+      }
     });
 
     const HEAD_Y = 572, HEAD_H = 62, ROWS_Y = 642, BOTTOM = 1660;
@@ -3331,8 +3840,20 @@ ${PROMPT_CIERRE}`,
       const x = X + i * (colW + GAP);
 
       // ---- tarjeta de la columna, con la franja de color oficial arriba ----
+      // por nombre y no por posición: si una fuente manda las loterías en otro orden, cada
+      // una sigue con su color (Río Negro las manda con La Rionegrina primero)
+      const orden = ['LA NEUQUINA', 'LA RIONEGRINA', 'LOTERIA DE LA CIUDAD', 'LOTERIA DE LA PROVINCIA'];
+      const k = orden.indexOf(sinAcentos(lo.nombre));
+      const NV = T.navidad ? QUINIELA_NAVIDAD[(k >= 0 ? k : i) % QUINIELA_NAVIDAD.length] : null;
       marco(() => {
         tarjeta(x, HEAD_Y, colW, BOTTOM + 10 - HEAD_Y, 18);
+        if (NV){
+          // cabeza como una placa clara con el borde de su color, separada del cuerpo
+          ctx.fillStyle = NV.cabeza;
+          rr(x + 5, HEAD_Y + 5, colW - 10, HEAD_H - 4, 12); ctx.fill();
+          ctx.strokeStyle = NV.borde; ctx.lineWidth = 2.5;
+          rr(x + 5, HEAD_Y + 5, colW - 10, HEAD_H - 4, 12); ctx.stroke();
+        } else {
         ctx.save();
         // en claro la franja es la cabeza de la tarjeta; en oscuro, una píldora suelta
         if (T.tarjetas) rr(x, HEAD_Y, colW, HEAD_H + 18, 18); else rr(x, HEAD_Y, colW, HEAD_H, 14);
@@ -3340,11 +3861,15 @@ ${PROMPT_CIERRE}`,
         ctx.fillStyle = QUINIELA_TONOS[i % QUINIELA_TONOS.length];
         ctx.fillRect(x, HEAD_Y, colW, HEAD_H);
         ctx.restore();
+        }
 
         // logo oficial si el nombre coincide con una de las 4 loterías conocidas; si no
         // (nombre distinto, logo sin cargar todavía), el texto de siempre como respaldo
         const logoLo = QUINIELA_LOGOS[sinAcentos(lo.nombre)];
-        const puestoLogo = drawImagenEnCaja(logoLo, x + colW/2, HEAD_Y + 23, colW - 24, 32);
+        // en Navidad el logo va un poco más chico para que el código no lo pise
+        const puestoLogo = NV
+          ? drawImagenEnCaja(logoLo, x + colW/2, HEAD_Y + 22, colW - 34, 26)
+          : drawImagenEnCaja(logoLo, x + colW/2, HEAD_Y + 23, colW - 24, 32);
         if (!puestoLogo){
           const nom = (lo.nombre || '').toUpperCase();
           ctx.fillStyle = '#181818';
@@ -3354,7 +3879,13 @@ ${PROMPT_CIERRE}`,
 
         ctx.fillStyle = 'rgba(24,24,24,0.70)';
         ctx.font = `700 ${fit(lo.codigo || '', colW - 18, 15, 700)}px ${FF}`;
-        tracked(lo.codigo || '', x + colW/2, HEAD_Y + 49, 0.5, 'center');
+        tracked(lo.codigo || '', x + colW/2, HEAD_Y + (NV ? 54 : 49), 0.5, 'center');
+
+        // el moño o el acebo colgado de la esquina de arriba a la derecha
+        if (NV){
+          if (NV.adorno === 'mono') mono(x + colW - 14, HEAD_Y + 4, 34, NAV.rojo, 0.3);
+          else acebo(x + colW - 16, HEAD_Y + 2, 30, 0.5, false);
+        }
       });
 
       // ---- 20 posiciones; en el video entran fila por fila, las 4 loterías a la par ----
@@ -3365,21 +3896,22 @@ ${PROMPT_CIERRE}`,
           // la primera posición va sobre amarillo y más grande a propósito: es la cifra que
           // la gente busca primero. El color elegido pinta las otras 19.
           if (primera && T.cajas){
-            ctx.fillStyle = T.amarillo;
+            ctx.fillStyle = NV ? NV.primera : T.amarillo;
             rr(x + 6, y + 3, colW - 12, rowH - 6, 12); ctx.fill();
+            if (NV) destello(x + colW - 22, y + 13, 8, NV.textoPrimera === '#FFFFFF' ? '#FFF3C4' : '#FFFFFF');
           } else if (!primera){
             ctx.fillStyle = T.linea;
             ctx.fillRect(x + 12, y, colW - 24, 1.5);
           }
 
-          ctx.fillStyle = primera ? (T.cajas ? '#5A4B05' : T.amarillo) : T.suave;
+          ctx.fillStyle = primera ? (NV ? NV.textoPrimera : T.cajas ? '#5A4B05' : T.amarillo) : T.suave;
           ctx.font = `700 ${primera ? 17 : 15}px ${FF}`;
           ctx.textAlign = 'left';
           ctx.fillText(String(j + 1), x + 14, y + rowH/2 + 5);
 
           const fN = primera ? 34 : 29;
           ctx.fillStyle = !n ? T.suave
-            : primera ? (T.cajas ? T.fg : T.amarillo)
+            : primera ? (NV ? NV.textoPrimera : T.cajas ? T.fg : T.amarillo)
             : (T.cajas && CN.texto === '#FFFFFF') ? T.fg : CN.texto;
           ctx.font = `900 ${fN}px ${FF}`;
           ctx.textAlign = 'center';
@@ -3497,16 +4029,16 @@ const telebingoNumeros = {
   estado: {
     titulo: 'NÚMEROS SORTEADOS',
     plataforma: 'PATAGONIA TELEBINGO',
-    sorteo: '000',
+    sorteo: '111',
     fecha: 'DATOS DE EJEMPLO',
     // Ejemplos de puros ceros y unos, con la misma cantidad de números que trae un sorteo
     // de verdad (12 / 39 / 11 / 41) para que el armado se vea igual que en uso real.
     // capsula:false = línea de texto con guiones (pedido 01/08/2026); true = círculos.
     bloques: [
-      { nombre:'VUELTA 1 · LÍNEA', nums:'00 01 10 11 00 01 10 11 00 01 10 11', capsula:false },
-      { nombre:'VUELTA 1 · BINGO', nums:'00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10', capsula:true },
-      { nombre:'VUELTA 2 · LÍNEA', nums:'00 01 10 11 00 01 10 11 00 01 10', capsula:false },
-      { nombre:'VUELTA 2 · BINGO', nums:'00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00', capsula:true },
+      { nombre:'VUELTA 1 · LÍNEA', nums:'11 11 11 11 11 11 11 11 11 11 11 11', capsula:false },
+      { nombre:'VUELTA 1 · BINGO', nums:'11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11', capsula:true },
+      { nombre:'VUELTA 2 · LÍNEA', nums:'11 11 11 11 11 11 11 11 11 11 11', capsula:false },
+      { nombre:'VUELTA 2 · BINGO', nums:'11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11', capsula:true },
     ],
     logo: 'telebingo',
     stickers: [ nuevoLogoSticker('telebingo') ], stkSel: -1,
@@ -3688,7 +4220,7 @@ const quiniGanadores = {
   estado: {
     titulo: 'GANADORES DEL SORTEO',
     plataforma: 'QUINI 6',
-    sorteo: '0000',
+    sorteo: '1111',
     fecha: 'DATOS DE EJEMPLO',
     categorias: [
       { nombre:'TRADICIONAL',  tipo:'PREMIO C/U', filas: filasEjemplo(['6', '5', '4']) },
@@ -3776,7 +4308,7 @@ const telekinoGanadores = {
   estado: {
     titulo: 'GANADORES DEL SORTEO',
     plataforma: 'TELEKINO',
-    sorteo: '0000',
+    sorteo: '1111',
     fecha: 'DATOS DE EJEMPLO',
     categorias: [
       { nombre:'TELEKINO', tipo:'PREMIO C/U', filas: filasEjemplo(['15', '14', '13', '12']) },
@@ -3785,7 +4317,7 @@ const telekinoGanadores = {
     // los premios al cartón cambian de sorteo a sorteo (a veces 5, a veces menos, a veces
     // ninguno) — misma lógica de filas variables que Telebingo ganadores
     cupones: [
-      { cupon:'000000', provincia:'PROVINCIA DE EJEMPLO', premio:'1111111' },
+      { cupon:'111111', provincia:'PROVINCIA DE EJEMPLO', premio:'1111111' },
     ],
     logo: 'telekino',
     stickers: [ nuevoLogoSticker('telekino') ], stkSel: -1,
@@ -3915,22 +4447,22 @@ const minibingo = {
   estado: {
     titulo: 'RESULTADOS DEL SORTEO',
     plataforma: 'PATAGONIA MINI BINGO',
-    sorteo: '0000',
+    sorteo: '1111',
     fecha: 'DATOS DE EJEMPLO',
     hora: '',
-    linea: '00 01 10 11 00 01 10 11 00 01 10 11 00 01 10',
-    bingo: '00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11 00 01 10 11',
+    linea: '11 11 11 11 11 11 11 11 11 11 11 11 11 11 11',
+    bingo: '11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11',
     ganadores: [
-      { tipo:'Línea', carton:'000000', ag:'0-0', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
+      { tipo:'Línea', carton:'111111', ag:'1-1', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
       { tipo:'Bingo', carton:'111111', ag:'1-1', localidad:'LOCALIDAD DE EJEMPLO', premio:'1111111' },
     ],
     especialMonto: '11111111',
     especialEstado: 'VACANTE',
-    especialBolilla: '00',
+    especialBolilla: '11',
     proxFecha: 'EJEMPLO',
     proxHora: '',
     pozo: '11111111',
-    proxBolilla: '00',
+    proxBolilla: '11',
     logo: 'minibingo',
     stickers: [ nuevoLogoSticker('minibingo') ], stkSel: -1,
   },
@@ -4144,11 +4676,11 @@ const pozo = {
     turno: 'MATUTINO',
     // igual que Quiniela: "el último" no es un turno, es "traeme el más tarde publicado hoy"
     turnoPedido: QUINIELA_ULTIMO,
-    sorteo: '00000',
+    sorteo: '11111',
     fecha: 'DATOS DE EJEMPLO',
     hora: '',
-    nums: '000 001 010 011 100',
-    superBola: '0',
+    nums: '111 111 111 111 111',
+    superBola: '1',
     categorias: [
       { nombre:'PREMIO EXTRA', tipo:'PREMIO C/U',
         filas: filasEjemplo(['CON SÚPER BOLA', '2 EN 2 (SIN ORDEN)', '1 + SÚPER BOLA', '1']) },
@@ -5066,7 +5598,9 @@ const PLANTILLAS = {
   cumple,
 };
 const app = { actual:'ganadores', zonas:false, marca:'A',
-              fondo:'verde', fondoImg:null, oscurecer:0.58, colorNumeros:'verde', diseno:'claro' };
+              fondo:'verde', fondoImg:null, oscurecer:0.58, colorNumeros:'verde', diseno:'claro',
+              // la cinta del pie en el diseño Navidad (el texto de la referencia)
+              mensajeNavidad:'Gracias por ser parte de la red de LA3CE y LA33' };
 const plantilla = () => PLANTILLAS[app.actual];
 
 // Una pieza completa. Con `t` dibuja ese instante de la animación; sin `t`, la pieza quieta
@@ -5074,15 +5608,22 @@ const plantilla = () => PLANTILLAS[app.actual];
 function pintarPieza(exportando, t){
   const P = plantilla();
   T = TEMAS[app.diseno] || TEMAS.claro;
+  // Cumpleaños tiene su propio diseño y no se viste de Navidad (Wiltter, 10/12/2026)
+  if (P.fondoPropio && T.navidad) T = TEMAS.claro;
   ANIM.on = t !== undefined;
   ANIM.t = ANIM.on ? t : 99;
   ANIM.seq = 0;
   ctx.clearRect(0, 0, W, H);
   // la de cumpleaños trae su propio fondo y su propio encabezado, y la leyenda se puede sacar
   if (P.fondoPropio) P.fondoPropio(); else drawFondo();
+  if (T.navidad) adornosFondo();
   if (!P.sinEncabezado) drawHeader(P.estado.titulo, P.estado.plataforma);
   P.draw(exportando);
-  if (!P.estado.sinLegal) drawPieLegal($('legal').value, P.coloresLegal ? P.coloresLegal() : null);
+  if (!P.estado.sinLegal){
+    if (T.navidad) drawPieNavidad($('legal').value);
+    else drawPieLegal($('legal').value, P.coloresLegal ? P.coloresLegal() : null);
+  }
+  if (T.navidad) adornosFrente();
   drawStickers(P, exportando);
   if (!ANIM.on) ANIM.n = ANIM.seq;
   ANIM.on = false;
@@ -5332,8 +5873,13 @@ renderSelectorColor();
 $('diseno').value = app.diseno;
 $('diseno').addEventListener('change', e => {
   app.diseno = TEMAS[e.target.value] ? e.target.value : 'claro';
+  $('navidadExtra').style.display = app.diseno === 'navidad' ? 'block' : 'none';
   renderSelectorColor();
   renderSelectorFondo($('fondo').value);
+  draw();
+});
+$('mensajeNavidad').addEventListener('input', e => {
+  app.mensajeNavidad = e.target.value;
   draw();
 });
 $('colorNumeros').addEventListener('change', e => {
@@ -5634,7 +6180,8 @@ Object.entries(PLANTILLAS).forEach(([id, P]) => { ESTADOS_DE_FABRICA[id] = clona
 // El aspecto es global y hasta acá no tenía vuelta atrás: quien cambiaba el fondo o el
 // color de números no tenía forma de volver al original desde la herramienta.
 const APP_DE_FABRICA = { fondo: app.fondo, fondoImg: app.fondoImg, marca: app.marca,
-                         colorNumeros: app.colorNumeros, oscurecer: app.oscurecer, diseno: app.diseno };
+                         colorNumeros: app.colorNumeros, oscurecer: app.oscurecer, diseno: app.diseno,
+                         mensajeNavidad: app.mensajeNavidad };
 const LEGAL_DE_FABRICA = $('legal') ? $('legal').value : '';
 
 restaurarAutoguardado();
@@ -5649,6 +6196,8 @@ if (pInicial && PLANTILLAS[pInicial]) app.actual = pInicial;
 // mismo hace falta después de "Empezar de cero".
 function sincronizarAspecto(){
   $('diseno').value = app.diseno;
+  $('mensajeNavidad').value = app.mensajeNavidad;
+  $('navidadExtra').style.display = app.diseno === 'navidad' ? 'block' : 'none';
   renderSelectorColor();
   $('marca').value = app.marca;
   $('oscurecer').value = Math.round(app.oscurecer * 100);
