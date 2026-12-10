@@ -176,6 +176,30 @@
   }
   #cv.grabbing{cursor:grabbing}
   .pie{font-size:11px;color:#666;margin-top:9px;line-height:1.6;max-width:378px}
+
+  /* interruptor de Navidad (10/12/2026): arriba de la vista previa, a la vista */
+  .toggle-navidad{
+    display:flex;align-items:center;gap:10px;max-width:378px;margin-bottom:10px;
+    padding:9px 12px;border-radius:10px;border:1px solid #2c2c2c;background:#1c1c1c;
+    cursor:pointer;user-select:none;font-size:13px;font-weight:600;color:#ddd;
+  }
+  .toggle-navidad svg{width:20px;height:20px;color:#5fd39b;flex:0 0 auto}
+  .toggle-navidad .txt{flex:1;line-height:1.3}
+  .toggle-navidad .txt small{display:block;font-size:10.5px;font-weight:500;color:#888}
+  .toggle-navidad input{position:absolute;opacity:0;width:1px;height:1px}
+  .toggle-navidad .riel{
+    position:relative;flex:0 0 42px;height:24px;border-radius:12px;background:#3a3a3a;
+    transition:background .18s;
+  }
+  .toggle-navidad .riel::after{
+    content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+    background:#fff;transition:transform .18s;
+  }
+  .toggle-navidad input:checked + .riel{background:#C8102E}
+  .toggle-navidad input:checked + .riel::after{transform:translateX(18px)}
+  .toggle-navidad input:focus-visible + .riel{outline:2px solid #5fd39b;outline-offset:2px}
+  .toggle-navidad:has(input:checked){border-color:#7a1a26;background:#2a1418}
+  .toggle-navidad:has(input:checked) svg{color:#F4D27A}
 </style>
 </head>
 <body>
@@ -287,6 +311,14 @@
         Ver animación
       </button>
     </div>
+    <!-- un solo toque para pasar todas las plantillas a Navidad y volver a las de siempre -->
+    <label class="toggle-navidad" for="toggleNavidad">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 4l-2 1l4 4l-3 1l4 4h-14l4 -4l-3 -1l4 -4l-2 -1z"/><path d="M14 17v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-3"/></svg>
+      <span class="txt">Plantillas de Navidad
+        <small id="toggleNavidadEstado">Apagado: salen las de siempre</small></span>
+      <input type="checkbox" id="toggleNavidad" role="switch">
+      <span class="riel" aria-hidden="true"></span>
+    </label>
     <!-- los botones van acá, arriba de la vista previa (que queda fija al scrollear), para
          no tener que bajar hasta el final del panel a buscarlos (pedido del 13/10/2026) -->
     <div class="bajadas">
@@ -5870,14 +5902,32 @@ function renderSelectorColor(){
 }
 renderSelectorColor();
 
-$('diseno').value = app.diseno;
-$('diseno').addEventListener('change', e => {
-  app.diseno = TEMAS[e.target.value] ? e.target.value : 'claro';
-  $('navidadExtra').style.display = app.diseno === 'navidad' ? 'block' : 'none';
+// El diseño se cambia desde dos lugares: el desplegable "Diseño de la pieza" y el
+// interruptor de Navidad arriba de la vista previa. Los dos pasan por acá, así quedan
+// siempre de acuerdo. Al apagar Navidad se vuelve al último diseño de siempre que se usó
+// (claro u oscuro), no a uno fijo.
+let disenoSinNavidad = 'claro';
+function pintarControlesDiseno(){
+  const nav = app.diseno === 'navidad';
+  if (!nav) disenoSinNavidad = app.diseno;
+  $('diseno').value = app.diseno;
+  $('navidadExtra').style.display = nav ? 'block' : 'none';
+  $('toggleNavidad').checked = nav;
+  $('toggleNavidadEstado').textContent = nav
+    ? 'Prendido: todas salen navideñas (menos Cumpleaños)'
+    : 'Apagado: salen las de siempre';
+}
+function cambiarDiseno(d){
+  app.diseno = TEMAS[d] ? d : 'claro';
+  pintarControlesDiseno();
   renderSelectorColor();
   renderSelectorFondo($('fondo').value);
   draw();
-});
+}
+$('diseno').value = app.diseno;
+$('diseno').addEventListener('change', e => cambiarDiseno(e.target.value));
+$('toggleNavidad').addEventListener('change', e =>
+  cambiarDiseno(e.target.checked ? 'navidad' : disenoSinNavidad));
 $('mensajeNavidad').addEventListener('input', e => {
   app.mensajeNavidad = e.target.value;
   draw();
@@ -6195,9 +6245,8 @@ if (pInicial && PLANTILLAS[pInicial]) app.actual = pInicial;
 // que hay que volver a sincronizarlos o mostrarían un valor y se dibujaría otro. Lo
 // mismo hace falta después de "Empezar de cero".
 function sincronizarAspecto(){
-  $('diseno').value = app.diseno;
   $('mensajeNavidad').value = app.mensajeNavidad;
-  $('navidadExtra').style.display = app.diseno === 'navidad' ? 'block' : 'none';
+  pintarControlesDiseno();
   renderSelectorColor();
   $('marca').value = app.marca;
   $('oscurecer').value = Math.round(app.oscurecer * 100);
