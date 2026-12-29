@@ -170,6 +170,21 @@
   .bajadas button.primario{flex:1;padding:11px 8px;font-size:13.5px}
   #avisoVideo{max-width:378px}
   #avisoVideo:not(:empty){margin-bottom:10px}
+  .entrega{
+    padding:11px 12px;border-radius:9px;background:#16211c;border:1px solid #1d6b45;
+    color:#c9e9d8;font-size:12px;line-height:1.5;overflow-wrap:anywhere;
+  }
+  .entrega.mal{background:#3a2410;border-color:#7a4d15;color:#e8b923}
+  .entrega button{width:100%;margin-top:9px}
+  .entrega button.otra{background:none;border:0;padding:6px 0 0;margin-top:4px;color:#8fb8a4;font-size:11.5px;text-decoration:underline}
+  #dlgVideo{
+    margin:auto;width:min(360px,90vw);padding:22px;border:1px solid var(--borde);border-radius:14px;
+    background:var(--panel);color:#e8e8e8;font-size:13px;line-height:1.5;
+  }
+  #dlgVideo::backdrop{background:rgba(0,0,0,.62)}
+  #dlgVideo b{display:block;font-size:16px;margin-bottom:10px}
+  #dlgVideo progress{width:100%;height:10px;accent-color:var(--verde-claro)}
+  #dlgVideo p{margin:10px 0 14px;color:#a8a8a8}
   #cv{
     display:block;width:378px;height:672px;border-radius:6px;background:#181818;
     box-shadow:0 12px 40px rgba(0,0,0,.55);cursor:grab;touch-action:none;
@@ -337,6 +352,15 @@
   </div>
 
 </div>
+
+<!-- Mientras se arma el video esta ventana tapa todo: tocar otra cosa en el medio daba piezas
+     mezcladas (auditoría 29/12/2026) -->
+<dialog id="dlgVideo">
+  <b id="dlgTexto">Armando el video…</b>
+  <progress id="dlgBarra" max="100" value="0"></progress>
+  <p>Podés pasar a otra pestaña: sigue solo.</p>
+  <button type="button" id="dlgCancelar">Cancelar</button>
+</dialog>
 
 <!-- mp4-muxer 5.1.3 (MIT, © 2023 Vanilagy) — embebido para que la herramienta siga
      siendo un solo archivo que anda sin internet. Arma el MP4 del botón de video. -->
@@ -776,14 +800,14 @@ let ultimaEdicion = {};   // id de plantilla -> timestamp
 // demorado: sin esto se escribiría en el disco decenas de veces por segundo
 function programarGuardado(){
   clearTimeout(guardarPendiente);
-  guardarPendiente = setTimeout(guardarAhora, 700);
+  guardarPendiente = setTimeout(() => guardarAhora(), 700);
 }
 
-function guardarAhora(){
+function guardarAhora(id = app.actual){
   const prev = leerAutoguardado();
   const plantillas = (prev && prev.plantillas) || {};
 
-  const P = plantilla();
+  const P = PLANTILLAS[id];
   const limpio = paraGuardar(P.estado);
 
   // La fecha de "última edición" solo se toca si los datos REALMENTE cambiaron. draw()
@@ -793,17 +817,17 @@ function guardarAhora(){
   //
   // Y si de esta plantilla no había nada guardado, se compara contra los datos de
   // fábrica: abrir la herramienta y no tocar nada no puede contar como una edición.
-  const antes = plantillas[app.actual] === undefined ? undefined : JSON.stringify(plantillas[app.actual]);
+  const antes = plantillas[id] === undefined ? undefined : JSON.stringify(plantillas[id]);
   const ahora = JSON.stringify(limpio);
   // se compara contra la fábrica pasada por el mismo filtro, si no la comparación daría
   // distinto siempre (la fábrica tiene stickers y lo guardado no) y abrir la herramienta
   // contaría como edición
-  const fabrica = ESTADOS_DE_FABRICA[app.actual] && JSON.stringify(paraGuardar(ESTADOS_DE_FABRICA[app.actual]));
+  const fabrica = ESTADOS_DE_FABRICA[id] && JSON.stringify(paraGuardar(ESTADOS_DE_FABRICA[id]));
   const cambio = antes === undefined ? (!!fabrica && ahora !== fabrica) : (antes !== ahora);
 
-  plantillas[app.actual] = limpio;
+  plantillas[id] = limpio;
   ultimaEdicion = { ...(prev && prev.ultimaEdicion), ...ultimaEdicion };
-  if (cambio) ultimaEdicion[app.actual] = Date.now();
+  if (cambio) ultimaEdicion[id] = Date.now();
 
   try {
     localStorage.setItem(AUTOGUARDADO_KEY, JSON.stringify({
@@ -1407,7 +1431,7 @@ function adornosFondo(){
     ctx.strokeStyle = 'rgba(120,96,40,0.45)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(46, yGuirnalda(46)); ctx.lineTo(46, 1000); ctx.stroke();
     estrella(46, 1022, 20, 0.1);
-    copo(300, 300, 16);
+    copo(1042, 400, 15);
     copo(40, 1340, 17);
     copo(1046, 868, 18);
     copo(1048, 1540, 15);
@@ -1470,36 +1494,62 @@ function drawLockup(x, y, h, marca){
   ctx.drawImage(tenir(wordLa3ce, M.c3ce, Math.round(w3ce), Math.round(a3ce)), x + w33 + gap, cy - a3ce/2, w3ce, a3ce);
 }
 
-/* Encabezado: ocupa la misma franja que la barra de antes (y 280–440), así ninguna
-   plantilla tuvo que mover su contenido. Arriba el lockup a la izquierda y el título como
-   rótulo verde a la derecha; abajo el nombre del juego, grande.                          */
-function drawHeader(titulo, plataforma){
+// ¿la plantilla lleva el logo de la plataforma? Va arriba a la derecha, al lado del título
+const tieneLogo = P => (P.estado.stickers || []).some(s => s.esLogo);
+
+/* Encabezado (pedido de Wiltter, 29/12/2026): arriba quedaba un hueco grande. Ahora lo llena
+   el título, que es QUÉ extracto es: el turno en Quiniela y Pozo ("Matutina"), el juego en las
+   demás ("Quini 6"). Debajo, la bajada: la lotería, o qué muestra la pieza. Termina en
+   y 440, igual que antes, así que ninguna plantilla tuvo que mover su contenido.          */
+const TITULO = { y0:112, y1:352 };
+function drawHeader(titulo, plataforma, P){
   const F = fondoActual();
+  const turno = tituloCaso(P.estado.turno), juego = tituloCaso(plataforma);
+  const rotulo = String(titulo || '').trim();
+  const grande = turno || juego;
+  const chico = turno ? juego : rotulo.charAt(0).toUpperCase() + rotulo.slice(1).toLowerCase();
+  const maxW = tieneLogo(P) ? 600 : T.navidad ? 860 : 930;
+
   marco(() => {
-    drawLockup(76, 284, 44);
-
     ctx.textBaseline = 'alphabetic';
-    const t = (titulo || '').toUpperCase();
-    ctx.fillStyle = F.sub;
-    ctx.font = `700 ${fit(t, 560, 22, 700)}px ${FF}`;
-    tracked(t, 1004, 316, 4, 'right');
 
-    const p = tituloCaso(plataforma);
+    // un renglón, o dos si el nombre es largo y partido se lee más grande
+    let lineas = [grande], tam = fit(grande, maxW, 184, 900);
+    const pal = grande.split(' ');
+    for (let i = 1; i < pal.length && tam < 94 * 1.2; i++){
+      const dos = [pal.slice(0, i).join(' '), pal.slice(i).join(' ')];
+      const t2 = Math.min(...dos.map(l => fit(l, maxW, 94, 900)));
+      if (t2 > tam || (lineas.length === 2 && t2 === tam)){ lineas = dos; tam = t2; }
+    }
+    const tamS = fit(chico, maxW, lineas.length > 1 ? 46 : 60, 700);
+    const salto = tam * 0.98, aire = tam * 0.16 + 24;
+    const alto = tam * 0.7 + salto * (lineas.length - 1) + aire + tamS * 0.7;
+    const base0 = TITULO.y0 + Math.max(0, (TITULO.y1 - TITULO.y0 - alto) / 2) + tam * 0.7;
+    const base = base0 + salto * (lineas.length - 1);
+
     ctx.fillStyle = T.navidad ? NAV.rojo : F.titulo;
-    // en Navidad el título deja lugar al acebo que va a su derecha
-    const tam = fit(p, T.navidad ? 860 : 900, 108, 900);
     ctx.font = `900 ${tam}px ${FF}`;
-    const ancho = tracked(p, 72, 428, -2, 'left');
+    let ancho = 0;
+    lineas.forEach((l, i) => { ancho = tracked(l, 70, base0 + i * salto, -tam * 0.018, 'left'); });
 
     // Navidad: gorro de Papá Noel sobre la última letra y un ramito de acebo al lado
-    if (T.navidad && p.trim()){
-      const ult = [...p.trim()].pop();
-      const m = ctx.measureText(ult);
-      const alto = m.actualBoundingBoxAscent || tam * 0.7;
-      const cx = 72 + ancho - m.width / 2;
-      const s = Math.max(m.width * 0.92, tam * 0.42);
-      gorro(cx + s * 0.06, 428 - alto + s * 0.05, s, 0.26);
-      acebo(Math.min(72 + ancho + 40, 1040), 414, tam * 0.28, 0.15, false);
+    if (T.navidad && grande.trim()){
+      const m = ctx.measureText([...grande.trim()].pop());
+      const altoLetra = m.actualBoundingBoxAscent || tam * 0.7;
+      const s = Math.max(m.width * 0.86, tam * 0.42);
+      gorro(70 + ancho - m.width / 2 + s * 0.06, base - altoLetra - s * 0.06, s, 0.26);
+      if (!tieneLogo(P)) acebo(70 + ancho + tam * 0.24, base - tam * 0.08, tam * 0.24, 0.15, false);
+    }
+
+    ctx.fillStyle = F.sub;
+    ctx.font = `700 ${tamS}px ${FF}`;
+    tracked(chico, 72, base + aire + tamS * 0.7, 0, 'left');
+
+    drawLockup(76, 380, 44);
+    if (turno && rotulo){
+      ctx.fillStyle = F.sub;
+      ctx.font = `700 ${fit(rotulo.toUpperCase(), 560, 22, 700)}px ${FF}`;
+      tracked(rotulo.toUpperCase(), 1004, 411, 4, 'right');
     }
   });
 }
@@ -1995,26 +2045,28 @@ const nuevoSticker = img => ({ img, x:540, y:960, esc:1, rot:0, flip:false, op:1
 // registro de logos de plataforma disponibles en el selector de cada plantilla
 // `placa`: el logo tiene partes oscuras (la palabra "betsur", el "PLUS" de Loto) que sobre
 // el diseño oscuro desaparecían. Ahí se dibuja sobre una placa clara (auditoría 01/11/2026).
+// `zonaW`/`zonaH`: el lugar que ocupa a la derecha del título (desde el 29/12/2026). Quini y
+// Telebingo tienen mucho borde transparente, por eso su zona es más grande.
 const LOGOS = {
-  betsur:    { nombre:'Betsur',              img:logoBetsur,    w:300, h:80,  zonaW:460, zonaH:190, placa:true },
-  quini:     { nombre:'Quini 6',             img:logoQuini,     w:500, h:500, zonaW:640, zonaH:220 },
-  loto:      { nombre:'Loto Plus',           img:logoLoto,      w:546, h:457, zonaW:640, zonaH:220, placa:true },
-  telekino:  { nombre:'Telekino',            img:logoTelekino,  w:320, h:320, zonaW:520, zonaH:210 },
-  telebingo: { nombre:'Patagonia Telebingo', img:logoTelebingo, w:612, h:408, zonaW:700, zonaH:240 },
-  casino:    { nombre:'Casinos del Río',     img:logoCasino,    w:919, h:919, zonaW:560, zonaH:230 },
+  betsur:    { nombre:'Betsur',              img:logoBetsur,    w:300, h:80,  zonaW:300, zonaH:80, placa:true },
+  quini:     { nombre:'Quini 6',             img:logoQuini,     w:500, h:500, zonaW:330, zonaH:330 },
+  loto:      { nombre:'Loto Plus',           img:logoLoto,      w:546, h:457, zonaW:320, zonaH:250, placa:true },
+  telekino:  { nombre:'Telekino',            img:logoTelekino,  w:320, h:320, zonaW:230, zonaH:230 },
+  telebingo: { nombre:'Patagonia Telebingo', img:logoTelebingo, w:612, h:408, zonaW:470, zonaH:320 },
+  casino:    { nombre:'Casinos del Río',     img:logoCasino,    w:919, h:919, zonaW:230, zonaH:230 },
   // los dos de abajo son provisorios (174×143): la zona se deja chica para no agrandarlos
   // más de 1,5× hasta que Wiltter consiga las versiones grandes
-  minibingo: { nombre:'Patagonia Mini Bingo', img:logoMinibingo, w:174, h:143, zonaW:260, zonaH:210 },
-  pozo:      { nombre:'Pozo de la Quiniela',  img:logoPozo,      w:174, h:143, zonaW:260, zonaH:210 },
+  minibingo: { nombre:'Patagonia Mini Bingo', img:logoMinibingo, w:174, h:143, zonaW:250, zonaH:206 },
+  pozo:      { nombre:'Pozo de la Quiniela',  img:logoPozo,      w:174, h:143, zonaW:260, zonaH:214 },
 };
 
-// sticker de logo de plataforma, precargado y ajustado a la zona sobre el encabezado
+// sticker de logo de plataforma, precargado y ajustado a la zona del encabezado
 function nuevoLogoSticker(clave){
   const L = LOGOS[clave];
   if (!L) return null;
   const escala = Math.min(L.zonaW / L.w, L.zonaH / L.h);
   // opacidad plena desde el diseño claro (13/10/2026): al 50% el logo se lavaba sobre el fondo
-  return { img:L.img, x:540, y:160, esc:escala, rot:0, flip:false, op:1, esLogo:true, placa:!!L.placa };
+  return { img:L.img, x:852, y:236, esc:escala, rot:0, flip:false, op:1, esLogo:true, placa:!!L.placa };
 }
 
 // cambia el logo de plataforma sin tocar los stickers que cargó la persona a mano
@@ -2072,17 +2124,17 @@ function conectarSelectorLogo(cont, P){
    ========================================================================== */
 
 function cargaRapidaHTML(P){
-  // el botón automático solo aparece si ESTA plantilla ya tiene backend (jsonJuego) y
-  // el backend respondió al ping de arranque — si no, la tarjeta queda igual que siempre
-  const auto = !!(P && P.jsonJuego && backendDisponible);
+  // el botón está siempre que la plantilla tenga backend. Antes dependía de que contestara un
+  // ping al abrir: si justo no había internet, no aparecía hasta recargar (29/12/2026)
+  const auto = !!(P && P.jsonJuego);
   return `
     <div class="card">
       <h2>Cargar datos rápido</h2>
       ${auto ? `
       <button data-cr="auto">Traer resultados oficiales</button>
       <div class="aviso" data-cr="msgauto"></div>
-      <p class="hint" style="margin:10px 0">¿La IA se equivocó en algún número? Corregilo a mano
-        abajo — o si preferís, el camino manual de siempre:</p>
+      <p class="hint" style="margin:10px 0">Si no puede traerlos, cargalos a mano abajo o usá el
+        camino de la captura:</p>
       ` : ''}
       <p class="hint" style="margin-top:0;margin-bottom:10px">
         1 · Copiá el prompt &nbsp; 2 · Pegalo en Claude junto con la captura del sorteo
@@ -2110,41 +2162,78 @@ const CLAVE_STORAGE_KEY = 'la3ce_clave_generador';
 // plataforma; el candado real de esta herramienta es CLAVE_ACCESO (ver claveAcceso()).
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJqaW95aXpucXRvY2ZjcHpoZm1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1MTAzMzYsImV4cCI6MjEwMTA4NjMzNn0.F2IhiGeja3Aps_zKDP7Nqn-HW4s_fag9O2TSQITVrwY';
 const HEADERS_SUPABASE = { authorization: 'Bearer ' + SUPABASE_ANON_KEY };
-let backendDisponible = false;
+let buscando = false;      // mientras se traen resultados no se descarga nada
+let claveEnMemoria = '';   // por si el navegador no deja guardarla
 
 // Devuelve la clave guardada, o la pide. Si la piden y cancelan (o la dejan vacía), NO se
 // guarda nada — guardar '' dejaría a la persona trabada para siempre en "Clave incorrecta",
 // sin ninguna forma de volver a que se la pregunte. En ese caso se devuelve null y quien
 // llama debe abortar el pedido sin llamar al servidor.
+function claveGuardada(){
+  try { return localStorage.getItem(CLAVE_STORAGE_KEY) || claveEnMemoria; } catch { return claveEnMemoria; }
+}
 function claveAcceso(){
-  const guardada = localStorage.getItem(CLAVE_STORAGE_KEY);
+  const guardada = claveGuardada();
   if (guardada) return guardada;
   const k = (prompt('Clave de acceso de la herramienta (te la paso una sola vez; queda guardada en este navegador):') || '').trim();
   if (!k) return null;
-  localStorage.setItem(CLAVE_STORAGE_KEY, k);
+  claveEnMemoria = k;
+  try { localStorage.setItem(CLAVE_STORAGE_KEY, k); } catch { /* sin espacio: vale hasta recargar */ }
   return k;
 }
 
 // borra la clave guardada — se llama cuando el servidor la rechaza (401), así el próximo
 // clic la vuelve a pedir en vez de repetir para siempre la misma clave mala
 function olvidarClave(){
-  localStorage.removeItem(CLAVE_STORAGE_KEY);
+  claveEnMemoria = '';
+  try { localStorage.removeItem(CLAVE_STORAGE_KEY); } catch {}
 }
 
-// Supabase "duerme" las funciones que no se usan: el primer ping del día puede fallar o
-// tardar. Antes, si fallaba una vez, el botón no aparecía hasta recargar la página y las
-// chicas no tenían cómo traer los datos (10/12/2026). Ahora reintenta dos veces más.
-async function detectarBackend(intento = 1){
+// Avisa al servidor de una falla de la página (video, descargas), que él no puede ver. Sin
+// datos de personas: solo la plantilla, qué pasó y el mensaje de error.
+function registrar(evento, detalle){
+  const clave = claveGuardada();
+  if (!clave) return;
   try {
-    const r = await fetch(API_BASE + '/salud', {
-      method: 'GET', headers: HEADERS_SUPABASE, signal: AbortSignal.timeout(15000),
-    });
-    backendDisponible = r.ok;
-  } catch { backendDisponible = false; }
-  // si el ping tarda y ya se había dibujado el panel sin el botón, se vuelve a dibujar
-  if (backendDisponible) plantilla().panel($('panelPlantilla'));
-  else if (intento < 3) setTimeout(() => detectarBackend(intento + 1), intento * 4000);
+    fetch(API_BASE + '/resultados', {
+      method: 'POST', keepalive: true,
+      headers: { ...HEADERS_SUPABASE, 'content-type': 'application/json', 'x-clave': clave },
+      body: JSON.stringify({ juego: '_registro', plantilla: app.actual, evento, detalle: String(detalle || '').slice(0, 300) }),
+    }).catch(() => {});
+  } catch {}
 }
+
+// Supabase "duerme" las funciones que no se usan: se la despierta al abrir la página, así el
+// primer clic del día no espera. Si falla no pasa nada, el botón está igual.
+function despertarBackend(){
+  fetch(API_BASE + '/resultados', { method: 'OPTIONS', headers: HEADERS_SUPABASE }).catch(() => {});
+}
+
+// pide los resultados; si se corta la conexión, prueba una vez más antes de avisar
+async function pedirResultados(juego, turno, clave){
+  for (let intento = 1; ; intento++){
+    try {
+      return await fetch(API_BASE + '/resultados', {
+        method: 'POST',
+        headers: { ...HEADERS_SUPABASE, 'content-type': 'application/json', 'x-clave': clave },
+        // "turno" solo lo usan Quiniela y Pozo; en el resto queda undefined y no viaja
+        body: JSON.stringify({ juego, turno }),
+        // tope de 2 minutos: Loto Ganadores puede tardar uno
+        signal: AbortSignal.timeout(120000),
+      });
+    } catch (e) {
+      if (e && e.name === 'TimeoutError')
+        throw new Error('El servidor tardó demasiado. Probá de nuevo en un minuto o cargalo a mano.');
+      if (intento === 2) throw new Error('No hay conexión con el servidor. Revisá internet y probá de nuevo.');
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+}
+
+// "NOCTURNA · Sorteo 12673 · del lunes 28 diciembre 2026": qué trajo, con nombre y fecha. El
+// aviso viejo decía solo "Listo" y no se sabía si era el sorteo nuevo o el de antes.
+const queTrajo = d => [txt(d && d.turno), txt(d && d.sorteo) && 'Sorteo ' + txt(d.sorteo), txt(d && d.fecha)]
+  .filter(Boolean).join(' · ');
 
 const PROMPT_CIERRE =
 `- Si un dato no está en la captura, dejá el campo vacío.
@@ -2240,29 +2329,18 @@ function conectarCargaRapida(cont, P){
         return;
       }
 
+      if (buscando || armandoVideo) return;
+      const idP = app.actual;
+      const seFue = () => app.actual !== idP;     // cambió de plantilla mientras se buscaba
+      const bajadas = [$('bajar'), $('bajarVideo')];
+      buscando = true;
       btnAuto.disabled = true;
+      bajadas.forEach(b => { b.disabled = true; });
       avisarAuto('Buscando el último sorteo…', true);
       try {
-        // tope de 2 minutos: Loto Ganadores puede tardar uno. Sin tope, si el servidor se
-        // colgaba el botón quedaba en "Buscando…" para siempre.
-        let r;
-        try {
-          r = await fetch(API_BASE + '/resultados', {
-            method: 'POST',
-            headers: { ...HEADERS_SUPABASE, 'content-type': 'application/json', 'x-clave': clave },
-            // "turno" solo lo usa Quiniela y Pozo; en el resto queda undefined y
-            // JSON.stringify lo descarta solo, así que no hace falta ramificar por juego acá
-            body: JSON.stringify({ juego: P.jsonJuego, turno: P.estado.turnoPedido }),
-            signal: AbortSignal.timeout(120000),
-          });
-        } catch (e) {
-          throw new Error(e && e.name === 'TimeoutError'
-            ? 'El servidor tardó demasiado. Probá de nuevo en un minuto o cargalo a mano.'
-            : 'No hay conexión con el servidor. Revisá internet y probá de nuevo.');
-        }
+        const r = await pedirResultados(P.jsonJuego, P.estado.turnoPedido, clave);
         const data = await r.json().catch(() => ({}));
         if (r.status === 401){
-          // la clave guardada está mal (o alguien apretó Cancelar antes y quedó ''):
           // se borra para que el próximo clic la vuelva a pedir, en vez de repetir para
           // siempre el mismo pedido condenado a fallar
           olvidarClave();
@@ -2271,14 +2349,28 @@ function conectarCargaRapida(cont, P){
         if (!r.ok) throw new Error(data.error || 'El servidor no respondió bien.');
 
         // mismo camino que el pegado manual: aplicar() muta o lanza, sin dejar nada a medias
+        const foto = () => JSON.stringify(paraGuardar(P.estado));
+        const antes = foto();
         const resumen = carga.aplicar(data.datos, P.estado);
+        const igual = antes === foto();
+        const cual = queTrajo(data.datos);
+
+        // si ya está en otra plantilla, los datos quedan guardados en la suya y no se toca
+        // lo que se está viendo (antes aparecía el formulario de una en la pestaña de otra)
+        if (seFue()){ guardarAhora(idP); return; }
+
         P.panel(cont);
         const av2 = hacerAvisador(cont.querySelector('[data-cr=msgauto]'));
-        av2(`Listo: ${resumen}. Fuente: ${data.fuente || 'portal oficial'}. Revisá la vista previa antes de descargar.`, true);
+        if (igual) av2(`Todavía no hay un sorteo nuevo. El último publicado es ${cual || 'este'}, y ya lo tenés cargado.`, false);
+        else av2(`Traje ${cual || 'el último sorteo'} (${resumen}). Revisá la vista previa antes de descargar.`, true);
         draw();
       } catch (err) {
+        if (seFue()) return;
         btnAuto.disabled = false;
         avisarAuto(err.message || 'No pude traer los resultados. Probá de nuevo o cargalo a mano.', false);
+      } finally {
+        buscando = false;
+        bajadas.forEach(b => { b.disabled = false; });
       }
     });
   }
@@ -2644,7 +2736,7 @@ const ganadores = {
         <h2>Encabezado</h2>
         <div class="duo">
           <div class="campo" style="margin:0">
-            <label>Título (zona verde)</label>
+            <label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}">
           </div>
           <div class="campo" style="margin:0">
@@ -2805,7 +2897,7 @@ const quini = {
         <h2>Encabezado</h2>
         <div class="duo">
           <div class="campo" style="margin:0">
-            <label>Título (zona verde)</label>
+            <label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}">
           </div>
           <div class="campo" style="margin:0">
@@ -2925,7 +3017,7 @@ const lotoResultados = {
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -3288,7 +3380,7 @@ ${PROMPT_CIERRE}`,
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -3367,7 +3459,7 @@ const telekino = {
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -3616,7 +3708,7 @@ ${PROMPT_CIERRE}`,
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -3849,22 +3941,11 @@ ${PROMPT_CIERRE}`,
 
     drawChipsDuo(458, [
       [(E.fecha || '').toUpperCase(), C.blanco],
-      [('CADUCIDAD ' + (E.caducidad || '')).trim().toUpperCase(), C.amarillo],
+      ...(E.caducidad ? [[('CADUCIDAD ' + E.caducidad).toUpperCase(), C.amarillo]] : []),
     ], { font:21, sp:3, pad:48, min:150 });
 
-    // el turno es lo que distingue una pieza de la otra en un mismo día: va grande
-    const tu = (E.turno || '').toUpperCase();
-    marco(() => {
-      ctx.fillStyle = colorNumActual().etiqueta;
-      ctx.font = `900 ${fit(tu, 860, 34, 900)}px ${FF}`;
-      const anchoTu = tracked(tu, 540, 552, 7, 'center');
-      if (T.navidad && tu){
-        destello(540 - anchoTu / 2 - 30, 540, 13);
-        destello(540 + anchoTu / 2 + 30, 540, 13);
-      }
-    });
-
-    const HEAD_Y = 572, HEAD_H = 62, ROWS_Y = 642, BOTTOM = 1660;
+    // el turno va en el título (drawHeader); el lugar que ocupaba acá es para las cifras
+    const HEAD_Y = 530, HEAD_H = 74, ROWS_Y = 614, BOTTOM = 1660;
     const rowH = (BOTTOM - ROWS_Y) / 20;
     const CN = colorNumActual();
 
@@ -3898,10 +3979,7 @@ ${PROMPT_CIERRE}`,
         // logo oficial si el nombre coincide con una de las 4 loterías conocidas; si no
         // (nombre distinto, logo sin cargar todavía), el texto de siempre como respaldo
         const logoLo = QUINIELA_LOGOS[sinAcentos(lo.nombre)];
-        // en Navidad el logo va un poco más chico para que el código no lo pise
-        const puestoLogo = NV
-          ? drawImagenEnCaja(logoLo, x + colW/2, HEAD_Y + 22, colW - 34, 26)
-          : drawImagenEnCaja(logoLo, x + colW/2, HEAD_Y + 23, colW - 24, 32);
+        const puestoLogo = drawImagenEnCaja(logoLo, x + colW/2, HEAD_Y + 28, colW - 34, 34);
         if (!puestoLogo){
           const nom = (lo.nombre || '').toUpperCase();
           ctx.fillStyle = '#181818';
@@ -3911,7 +3989,7 @@ ${PROMPT_CIERRE}`,
 
         ctx.fillStyle = 'rgba(24,24,24,0.70)';
         ctx.font = `700 ${fit(lo.codigo || '', colW - 18, 15, 700)}px ${FF}`;
-        tracked(lo.codigo || '', x + colW/2, HEAD_Y + (NV ? 54 : 49), 0.5, 'center');
+        tracked(lo.codigo || '', x + colW/2, HEAD_Y + 64, 0.5, 'center');
 
         // el moño o el acebo colgado de la esquina de arriba a la derecha
         if (NV){
@@ -3941,7 +4019,7 @@ ${PROMPT_CIERRE}`,
           ctx.textAlign = 'left';
           ctx.fillText(String(j + 1), x + 14, y + rowH/2 + 5);
 
-          const fN = primera ? 34 : 29;
+          const fN = primera ? 36 : 31;
           ctx.fillStyle = !n ? T.suave
             : primera ? (NV ? NV.textoPrimera : T.cajas ? T.fg : T.amarillo)
             : (T.cajas && CN.texto === '#FFFFFF') ? T.fg : CN.texto;
@@ -3962,7 +4040,7 @@ ${PROMPT_CIERRE}`,
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -4142,7 +4220,7 @@ ${PROMPT_CIERRE}`,
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -4217,7 +4295,7 @@ function encabezadoSorteoHTML(E){
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -4769,7 +4847,6 @@ ${PROMPT_CIERRE}`,
   draw(){
     const E = this.estado;
     drawChipsDuo(458, [
-      [(E.turno || '').toUpperCase(), C.amarillo],
       ['SORTEO Nº ' + (E.sorteo || '–'), C.blanco],
       [((E.fecha || '') + (E.hora ? ' · ' + E.hora : '')).toUpperCase(), C.amarillo],
     ], { font:24, sp:4, pad:48, min:150 });
@@ -4826,7 +4903,7 @@ ${PROMPT_CIERRE}`,
       <div class="card" style="margin-top:14px">
         <h2>Encabezado</h2>
         <div class="duo">
-          <div class="campo" style="margin:0"><label>Título (zona verde)</label>
+          <div class="campo" style="margin:0"><label>Rótulo (ej. RESULTADOS)</label>
             <input type="text" data-h="titulo" value="${esc(E.titulo)}"></div>
           <div class="campo" style="margin:0"><label>Juego</label>
             <input type="text" data-h="plataforma" value="${esc(E.plataforma)}"></div>
@@ -5649,7 +5726,7 @@ function pintarPieza(exportando, t){
   // la de cumpleaños trae su propio fondo y su propio encabezado, y la leyenda se puede sacar
   if (P.fondoPropio) P.fondoPropio(); else drawFondo();
   if (T.navidad) adornosFondo();
-  if (!P.sinEncabezado) drawHeader(P.estado.titulo, P.estado.plataforma);
+  if (!P.sinEncabezado) drawHeader(P.estado.titulo, P.estado.plataforma, P);
   P.draw(exportando);
   if (!P.estado.sinLegal){
     if (T.navidad) drawPieNavidad($('legal').value);
@@ -5967,47 +6044,147 @@ $('oscurecer').addEventListener('input', e => {
   draw();
 });
 
-/* Descarga con tres caminos, porque no todos los dispositivos permiten lo mismo:
-   1 · celular  → hoja nativa para compartir: guardar en Fotos o mandar directo a Instagram
-   2 · escritorio → descarga normal
-   3 · si el navegador bloquea la descarga → queda el archivo a la vista para guardarlo a mano
-   Vale igual para el PNG y para el video.                                                   */
-async function entregar(blob, nombre, tipo){
-  const url = URL.createObjectURL(blob);
-  const esTactil = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  const cosa = tipo === 'video' ? 'el video' : 'la imagen';
-
-  // el respaldo se muestra ANTES de intentar nada: si el navegador bloquea la
-  // descarga o la hoja de compartir no vuelve, igual queda el archivo a mano
-  respaldo(url, esTactil
-    ? `Si no se abrió el menú para guardar, mantené apretado ${cosa} de abajo y elegí Guardar.`
-    : `Si no se descargó solo, hacé clic derecho en ${cosa} de abajo y elegí «Guardar ${tipo === 'video' ? 'video' : 'imagen'} como…».`, tipo);
-  setTimeout(() => URL.revokeObjectURL(url), 180000);
-
-  if (esTactil){
-    try {
-      const file = new File([blob], nombre, { type: blob.type });
-      if (navigator.canShare && navigator.canShare({ files:[file] })){
-        await navigator.share({ files:[file] });   // guardar en Fotos o mandar a Instagram
-        return;
-      }
-    } catch { /* si falla o la cancelan, queda el respaldo visible */ }
-  }
-
-  try {
-    const a = document.createElement('a');
-    a.href = url; a.download = nombre;
-    document.body.appendChild(a); a.click(); a.remove();
-  } catch { /* idem */ }
+/* Descargas. Chrome puede tener bloqueadas las "descargas automáticas" del sitio (alcanza con
+   que alguien haya tocado "Bloquear" una vez), y entonces baja solo el PRIMER archivo de cada
+   carga de página: los demás se pierden sin aviso, y la página no tiene cómo enterarse. Era
+   "a la mañana anda y después no" (auditoría 29/12/2026). Por eso hay dos caminos:
+   · directa      → como siempre, a Descargas
+   · Guardar como → abre la ventana de guardar y la página escribe el archivo; ese bloqueo no la
+                    alcanza. Se ofrece después de cada descarga y, si se usa una vez, esa compu
+                    queda en este modo hasta que alguien vuelva a la directa.
+   En el celular va por la hoja nativa de compartir.                                        */
+const GUARDAR_KEY = 'la3ce_guardar_como';
+const puedeGuardarComo = 'showSaveFilePicker' in window;
+let modoGuardar = false;
+try { modoGuardar = puedeGuardarComo && localStorage.getItem(GUARDAR_KEY) === '1'; } catch {}
+function cambiarModoGuardar(si){
+  modoGuardar = si;
+  try { si ? localStorage.setItem(GUARDAR_KEY, '1') : localStorage.removeItem(GUARDAR_KEY); } catch {}
 }
 
-$('bajar').addEventListener('click', () => {
+const MESES_ARCHIVO = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+// "la3ce-quiniela_2026-12-28_nocturna.png". Antes todas se llamaban igual y Windows les ponía
+// (1), (2)…: era fácil subir una vieja.
+function nombreArchivo(P, ext){
+  const E = P.estado;
+  const limpio = v => sinAcentos(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  const f = sinAcentos(E.fecha);
+  let m = f.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/), fecha = '';
+  if (m) fecha = [m[3], m[2].padStart(2, '0'), m[1].padStart(2, '0')].join('-');
+  else if ((m = f.match(/(\d{1,2})\s+(?:DE\s+)?([A-Z]+)\s+(?:DE\s+)?(\d{4})/)) && MESES_ARCHIVO.includes(m[2]))
+    fecha = [m[3], String(MESES_ARCHIVO.indexOf(m[2]) + 1).padStart(2, '0'), m[1].padStart(2, '0')].join('-');
+  return [P.archivo, fecha, limpio(E.turno || (P.pideAudio ? E.nombre : ''))].filter(Boolean).join('_') + '.' + ext;
+}
+
+// abre la ventana "Guardar como…". Tiene que llamarse apenas se hace clic: el navegador no la
+// deja abrir más tarde. Devuelve null si la cancelan.
+async function elegirDestino(nombre, tipo){
+  try {
+    return await window.showSaveFilePicker({
+      id: 'la3ce', startIn: 'downloads', suggestedName: nombre,
+      types: [tipo === 'video' ? { description: 'Video', accept: { 'video/mp4': ['.mp4'] } }
+                               : { description: 'Imagen', accept: { 'image/png': ['.png'] } }],
+    });
+  } catch (e) {
+    if (e && e.name !== 'AbortError') registrar('guardar_error', e.name + ' ' + e.message);
+    return null;
+  }
+}
+async function escribirEn(destino, blob){
+  const w = await destino.createWritable();
+  await w.write(blob);
+  await w.close();
+}
+
+let urlEntrega = null;
+async function entregar(blob, nombre, tipo, destino){
+  if (urlEntrega) URL.revokeObjectURL(urlEntrega);     // la copia de abajo vale hasta la próxima
+  const url = urlEntrega = URL.createObjectURL(blob);
+  const esTactil = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+  // la copia a la vista queda siempre, por si no funciona nada de lo demás
+  respaldo(url, esTactil ? `Mantené apretado ${tipo === 'video' ? 'el video' : 'la imagen'} para guardar.`
+                         : `Así quedó ${tipo === 'video' ? 'el video' : 'la imagen'}:`, tipo);
+
+  if (destino){
+    try {
+      await escribirEn(destino, blob);
+      return avisoEntrega({ nombre: destino.name || nombre, guardado: true });
+    } catch (e) { registrar('guardar_error', e && (e.name + ' ' + e.message)); }
+  }
+
+  if (esTactil){
+    const file = new File([blob], nombre, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files:[file] })){
+      // después de armar un video el permiso del toque ya venció: se comparte con uno nuevo
+      const compartir = () => navigator.share({ files:[file] }).catch(() => {});
+      avisoEntrega({ nombre, compartir });
+      return void compartir();
+    }
+  }
+
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  avisoEntrega({ nombre, blob, tipo });
+}
+
+// lo que se ve debajo de los botones después de descargar
+function avisoEntrega({ nombre, guardado, compartir, blob, tipo, error }){
+  const caja = $('avisoVideo');
+  caja.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'entrega' + (error ? ' mal' : '');
+  const texto = document.createElement('div');
+  texto.textContent = error || (guardado ? `Guardado: ${nombre}` : compartir ? 'Listo para guardar o compartir.' : `Va a Descargas: ${nombre}`);
+  div.appendChild(texto);
+  const boton = (t, clase, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = clase; b.textContent = t;
+    b.addEventListener('click', fn); div.appendChild(b);
+    return b;
+  };
+  if (compartir) boton('Guardar o compartir', 'primario', compartir);
+  if (blob && puedeGuardarComo) boton('¿No apareció? Guardar acá', '', async () => {
+    const destino = await elegirDestino(nombre, tipo);
+    if (!destino) return;
+    try { await escribirEn(destino, blob); }
+    catch (e) {
+      registrar('guardar_error', e && (e.name + ' ' + e.message));
+      return avisoEntrega({ error: 'No se pudo guardar ahí. Probá en otra carpeta, o con clic derecho sobre la copia de abajo.' });
+    }
+    registrar('descarga_bloqueada', nombre);
+    cambiarModoGuardar(true);
+    avisoEntrega({ nombre: destino.name || nombre, guardado: true });
+  });
+  if (blob && puedeGuardarComo){
+    const nota = document.createElement('small');
+    nota.textContent = 'Se abre una ventana con un aviso amarillo de Chrome: es normal, apretá Guardar.';
+    div.appendChild(nota);
+  }
+  if (guardado && modoGuardar){
+    const b = boton('Esta compu pregunta dónde guardar cada vez. Volver a la descarga directa', 'otra', () => {
+      cambiarModoGuardar(false);
+      b.replaceWith('Listo: la próxima va directo a Descargas.');
+    });
+  }
+  caja.appendChild(div);
+}
+
+$('bajar').addEventListener('click', async () => {
+  if (armandoVideo || buscando) return;
+  const nombre = nombreArchivo(plantilla(), 'png');
+  let destino = null;
+  if (modoGuardar && !(destino = await elegirDestino(nombre, 'imagen'))) return;
   draw(true);
-  cv.toBlob(blob => {
-    draw();
-    if (!blob) return respaldo(null, 'No pude generar la imagen. Probá de nuevo.');
-    entregar(blob, plantilla().archivo + '.png', 'imagen');
-  }, 'image/png');
+  const lista = new Promise(r => cv.toBlob(r, 'image/png'));
+  draw();
+  const blob = await lista;
+  if (!blob){
+    registrar('png_error', 'toBlob vacío');
+    return avisoEntrega({ error: 'No pude generar la imagen. Recargá la página (F5) y probá de nuevo: lo cargado no se pierde.' });
+  }
+  entregar(blob, nombre, 'imagen', destino);
 });
 
 /* ---- Video MP4 de 10 s (13/10/2026) ----
@@ -6024,10 +6201,33 @@ const CODECS_AUDIO = [ { codec:'mp4a.40.2', mux:'aac' }, { codec:'opus', mux:'op
 // cuánto dura el video de una plantilla: las de resultados, 10 s; la de cumpleaños, su audio
 const duracionDe = P => (P && P.duracion) ? P.duracion() : VIDEO.segundos;
 
-async function configVideo(){
+// Un respiro para que la página no se congele. Va por MessageChannel y no por setTimeout: en
+// una pestaña de fondo Chrome demora los relojes a 1 por segundo, y un video de 4 s pasaba a
+// tardar más de 2 minutos (29/12/2026).
+const ceder = () => new Promise(r => {
+  const c = new MessageChannel();
+  c.port1.onmessage = () => { c.port1.close(); r(); };
+  c.port2.postMessage(0);
+});
+const VIDEO_COLGADO = 'El armado del video se quedó sin avanzar.';
+const VIDEO_CANCELADO = 'Cancelaste el video.';
+// espera `promesa`, pero no para siempre: sin tope, un codificador trabado dejaba la
+// herramienta congelada hasta recargar
+function conTope(promesa, cancelado, ms = 10000){
+  let t;
+  const tope = new Promise((_, no) => { t = setTimeout(() => no(new Error(VIDEO_COLGADO)), ms); });
+  return Promise.race([promesa, tope, cancelado]).finally(() => clearTimeout(t));
+}
+// espera a que el codificador tenga lugar en la cola
+async function esperarLugar(enc, max, cancelado){
+  while (enc.encodeQueueSize > max && enc.state === 'configured')
+    await conTope(new Promise(r => enc.addEventListener('dequeue', r, { once:true })), cancelado);
+}
+
+async function configVideo(acel){
   if (!('VideoEncoder' in window) || !window.Mp4Muxer) return null;
   for (const codec of CODECS_H264){
-    const cfg = { codec, width:W, height:H, bitrate:VIDEO.bitrate, framerate:VIDEO.fps, avc:{ format:'avc' } };
+    const cfg = { codec, width:W, height:H, bitrate:VIDEO.bitrate, framerate:VIDEO.fps, avc:{ format:'avc' }, hardwareAcceleration:acel };
     try {
       const r = await VideoEncoder.isConfigSupported(cfg);
       if (r.supported) return r.config;
@@ -6058,7 +6258,7 @@ async function decodificarAudio(file){
 
 // La pista de audio: bloques de 1024 muestras (el cuadro de AAC), en planar. Lo que el
 // video dura de más que el audio sale en silencio; lo que el audio dura de más se corta.
-async function codificarAudio(muxer, buffer, aud, segundos){
+async function codificarAudio(muxer, buffer, aud, segundos, cancelado){
   let falla = null;
   const enc = new AudioEncoder({
     output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
@@ -6081,9 +6281,9 @@ async function codificarAudio(muxer, buffer, aud, segundos){
                                     numberOfChannels:ch, timestamp:Math.round(ini * 1e6 / sr), data:plano });
       enc.encode(datos);
       datos.close();
-      while (enc.encodeQueueSize > 20) await new Promise(r => setTimeout(r, 2));
+      await esperarLugar(enc, 20, cancelado);
     }
-    await enc.flush();
+    await conTope(enc.flush(), cancelado, 20000);
     if (falla) throw falla;
   } finally {
     try { enc.close(); } catch { /* ya cerrado */ }
@@ -6094,7 +6294,8 @@ async function armarVideo(progreso, opciones = {}){
   const P = plantilla();
   const audio = opciones.audio || null;                 // AudioBuffer, o nada
   const segundos = opciones.segundos ?? duracionDe(P);
-  const config = await configVideo();
+  const cancelado = opciones.cancelado;
+  const config = await configVideo(opciones.acel || 'no-preference');
   if (!config) throw new Error('Este navegador no puede armar el video. Abrí la herramienta en Chrome o Edge actualizados; el PNG sale igual.');
 
   let aud = null;
@@ -6133,12 +6334,12 @@ async function armarVideo(progreso, opciones = {}){
       const cuadro = new VideoFrame(lienzo, { timestamp: Math.round(f * paso), duration: Math.round(paso) });
       enc.encode(cuadro, { keyFrame: f % (VIDEO.fps * 2) === 0 });
       cuadro.close();
-      while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 5));
-      if (f % 10 === 0){ progreso(f / total * (aud ? 0.92 : 1)); await new Promise(r => setTimeout(r, 0)); }
+      await esperarLugar(enc, 6, cancelado);
+      if (f % 5 === 0){ progreso(f / total * (aud ? 0.92 : 1)); await Promise.race([ceder(), cancelado]); }
     }
-    await enc.flush();
+    await conTope(enc.flush(), cancelado, 20000);
     if (falla) throw falla;
-    if (aud){ progreso(0.95); await codificarAudio(muxer, audio, aud, segundos); }
+    if (aud){ progreso(0.95); await codificarAudio(muxer, audio, aud, segundos, cancelado); }
     muxer.finalize();
     return new Blob([muxer.target.buffer], { type:'video/mp4' });
   } finally {
@@ -6148,22 +6349,50 @@ async function armarVideo(progreso, opciones = {}){
 }
 
 async function hacerVideo(opciones = {}){
-  if (armandoVideo) return;
-  const P = plantilla();
-  const btn = $('bajarVideo'), texto = btn.textContent;
+  if (armandoVideo || buscando) return;
+  const P = plantilla(), nombre = nombreArchivo(P, 'mp4');
   $('avisoVideo').innerHTML = '';
-  armandoVideo = true; btn.disabled = true;
-  try {
-    const audio = (P.pideAudio && !opciones.sinAudio) ? audioCumple.buffer : null;
-    const segundos = opciones.sinAudio ? VIDEO.segundos : undefined;
-    const blob = await armarVideo(p => { btn.textContent = `Armando video… ${Math.round(p * 100)}%`; }, { audio, segundos });
-    entregar(blob, P.archivo + '.mp4', 'video');
-  } catch (e) {
-    respaldo(null, (e && e.message) || 'No pude armar el video. Probá de nuevo.');
-  } finally {
-    armandoVideo = false; btn.disabled = false; btn.textContent = texto;
-    draw();
+  let destino = null;
+  if (modoGuardar && !(destino = await elegirDestino(nombre, 'video'))) return;
+  if (armandoVideo) return;
+
+  const audio = (P.pideAudio && !opciones.sinAudio) ? audioCumple.buffer : null;
+  const segundos = opciones.sinAudio ? VIDEO.segundos : undefined;
+  const dlg = $('dlgVideo');
+  let cancelar;
+  const cancelado = new Promise((_, no) => { cancelar = () => no(new Error(VIDEO_CANCELADO)); });
+  cancelado.catch(() => {});
+  $('dlgCancelar').onclick = cancelar;
+  dlg.oncancel = e => { e.preventDefault(); cancelar(); };    // la tecla Esc
+  const progreso = p => {
+    $('dlgTexto').textContent = `Armando el video… ${Math.round(p * 100)}%`;
+    $('dlgBarra').value = p * 100;
+  };
+
+  armandoVideo = true;
+  pararAnimacion();
+  progreso(0);
+  dlg.showModal();
+  let blob = null, falla = '';
+  // si el codificador de la placa de video falla o se cuelga, se prueba con el de Chrome
+  for (const acel of ['no-preference', 'prefer-software']){
+    try {
+      blob = await armarVideo(progreso, { audio, segundos, acel, cancelado });
+      break;
+    } catch (e) {
+      falla = (e && e.message) || 'Error desconocido';
+      if (falla === VIDEO_CANCELADO || falla.startsWith('Este navegador')) break;
+      registrar('video_' + (acel === 'no-preference' ? 'reintento' : 'error'), falla);
+    }
   }
+  dlg.close();
+  armandoVideo = false;
+  draw();
+
+  if (blob) return entregar(blob, nombre, 'video', destino);
+  if (destino && destino.remove) destino.remove().catch(() => {});   // no dejar un archivo vacío
+  avisoEntrega({ error: falla === VIDEO_CANCELADO || falla.startsWith('Este navegador') ? falla
+    : 'No pude armar el video. Recargá la página (F5) y probá de nuevo: lo cargado no se pierde. Mientras, el PNG sale igual.' });
 }
 
 // En la de cumpleaños, si no hay audio cargado, antes de armar se pregunta: elegir uno o
@@ -6283,7 +6512,7 @@ plantilla().panel($('panelPlantilla'));
 renderStickers();
 draw();
 pintarBarraGuardado();
-detectarBackend();
+despertarBackend();
 
 })();
 </script>
