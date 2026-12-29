@@ -215,6 +215,10 @@
   .toggle-navidad input:focus-visible + .riel{outline:2px solid #5fd39b;outline-offset:2px}
   .toggle-navidad:has(input:checked){border-color:#7a1a26;background:#2a1418}
   .toggle-navidad:has(input:checked) svg{color:#F4D27A}
+  /* el de Año Nuevo es el mismo interruptor, con los colores de las dos marcas */
+  .toggle-navidad.anonuevo input:checked + .riel{background:#62BB47}
+  .toggle-navidad.anonuevo:has(input:checked){border-color:#3f7a2e;background:#10261b}
+  .toggle-navidad.anonuevo:has(input:checked) svg{color:#F3D320}
 </style>
 </head>
 <body>
@@ -261,12 +265,19 @@
         <option value="claro">Claro con tarjetas</option>
         <option value="oscuro">Oscuro editorial</option>
         <option value="navidad">Navidad</option>
+        <option value="anonuevo">Año Nuevo</option>
       </select>
       <div id="navidadExtra" class="campo" style="display:none;margin-top:11px">
         <label for="mensajeNavidad">Mensaje de la cinta del pie</label>
         <input type="text" id="mensajeNavidad" maxlength="70">
         <p class="hint">Va al lado del +18, en todas las plantillas. La leyenda legal sigue
           entera debajo. Para volver al diseño de siempre, elegí «Claro con tarjetas».</p>
+      </div>
+      <div id="anoNuevoExtra" class="campo" style="display:none;margin-top:11px">
+        <label for="mensajeAnoNuevo">Mensaje de la cinta del pie</label>
+        <input type="text" id="mensajeAnoNuevo" maxlength="80">
+        <p class="hint">Va al lado del +18, en todas las plantillas. Si arranca con una frase
+          entre signos («¡Feliz 2027!»), esa parte sale más grande y en amarillo.</p>
       </div>
       <p class="hint">Vale para todas las plantillas menos Cumpleaños. Cada diseño trae sus
         propios fondos y colores de número; el PNG y el video salen en el que esté elegido.</p>
@@ -332,6 +343,13 @@
       <span class="txt">Plantillas de Navidad
         <small id="toggleNavidadEstado">Apagado: salen las de siempre</small></span>
       <input type="checkbox" id="toggleNavidad" role="switch">
+      <span class="riel" aria-hidden="true"></span>
+    </label>
+    <label class="toggle-navidad anonuevo" for="toggleAnoNuevo">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h2"/><path d="M5 4v2"/><path d="M11.5 4l-.5 2"/><path d="M18 5h2"/><path d="M19 4v2"/><path d="M15 9l-1 1"/><path d="M18 13l2 -.5"/><path d="M18 19h2"/><path d="M19 18v2"/><path d="M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39"/></svg>
+      <span class="txt">Plantillas de Año Nuevo
+        <small id="toggleAnoNuevoEstado">Apagado: salen las de siempre</small></span>
+      <input type="checkbox" id="toggleAnoNuevo" role="switch">
       <span class="riel" aria-hidden="true"></span>
     </label>
     <!-- los botones van acá, arriba de la vista previa (que queda fija al scrollear), para
@@ -444,6 +462,19 @@ const TEMAS = {
     panel:'#B3122E',
     marca:{ c33:'#0D151F', c3ce:'#343837', divisor:'rgba(13,21,31,0.30)' },
   },
+  // Año Nuevo (29/12/2026): "Noche de fuegos", la que eligió Wiltter entre cinco. Fondo verde
+  // noche con fuegos artificiales, tarjetas verdes y todo en los colores de las dos marcas:
+  // el amarillo de La 33 y el verde de La 3ce, sin rojo. Misma grilla que el claro.
+  anonuevo: {
+    nombre:'Año Nuevo', tarjetas:true, cajas:true, anoNuevo:true,
+    card:'#0F3626', fg:'#F4F7F2', muted:'#A9C2B4', suave:'#6E8F7F',
+    verde:'#A4E08C', tile:'#17492F', numero:'#FFFFFF', amarillo:'#F3D320',
+    linea:'rgba(255,255,255,0.10)', vacio:'#17492F',
+    banda:'#62BB47', bandaTexto:'#06160E', chipFondo:'#0B2A1D', chipBorde:'#62BB47',
+    arteVacio:'#17492F', arteRayas:'#1F5A3B', velo:'5,23,16',
+    panel:'#145C3D',
+    marca:{ c33:'#F3D320', c3ce:'#62BB47', divisor:'rgba(255,255,255,0.35)' },
+  },
 };
 let T = TEMAS.claro;
 // los colores de la fiesta, para los adornos y los detalles del diseño Navidad
@@ -453,6 +484,9 @@ const NAV = {
   dorado:'#D9A43B', doradoClaro:'#F4D27A', doradoOsc:'#9C6F17',
   copo:'#B9CBD8',
 };
+// los dos colores de las marcas (La 33 y La 3ce) y los que los acompañan en Año Nuevo
+const AN = { amarillo:'#F3D320', verde:'#62BB47', verdeClaro:'#A4E08C', noche:'#0B2A1D',
+             tarjeta:'#0F3626', tinta:'#0D151F' };
 function tono(c){
   return ({ [C.amarillo]:T.numero, [C.blanco]:T.fg, [C.gris]:T.muted,
             [C.verdeClaro]:T.verde, [C.verde]:T.verde })[c] || c;
@@ -836,7 +870,7 @@ function guardarAhora(id = app.actual){
       ultimaEdicion,
       // el aspecto es global, no por plantilla
       app: { fondo: app.fondo, marca: app.marca, colorNumeros: app.colorNumeros, oscurecer: app.oscurecer, diseno: app.diseno,
-             mensajeNavidad: app.mensajeNavidad },
+             mensajeNavidad: app.mensajeNavidad, mensajeAnoNuevo: app.mensajeAnoNuevo },
       legal: $('legal') ? $('legal').value : '',
     }));
   } catch {
@@ -875,6 +909,7 @@ function restaurarAutoguardado(){
     app.colorNumeros = g.app.colorNumeros || app.colorNumeros;
     if (TEMAS[g.app.diseno]) app.diseno = g.app.diseno;
     if (typeof g.app.mensajeNavidad === 'string') app.mensajeNavidad = g.app.mensajeNavidad;
+    if (typeof g.app.mensajeAnoNuevo === 'string') app.mensajeAnoNuevo = g.app.mensajeAnoNuevo;
     if (typeof g.app.oscurecer === 'number') app.oscurecer = g.app.oscurecer;
   }
   if (typeof g.legal === 'string' && g.legal.trim() && $('legal')) $('legal').value = g.legal;
@@ -969,8 +1004,14 @@ const COLORES_NUM_NAVIDAD = {
   amarillo: { nombre: 'Dorado',                 texto: '#6B4E0A', relleno: '#FBF0CC', bolilla: '#FBF0CC', etiqueta: '#9C6F17' },
   negro:    { nombre: 'Negro',                  texto: '#FFFFFF', relleno: '#141414', bolilla: '#141414', etiqueta: '#141414' },
 };
-const coloresNumDelDiseno = () => app.diseno === 'oscuro' ? COLORES_NUM_OSCURO
-  : app.diseno === 'navidad' ? COLORES_NUM_NAVIDAD : COLORES_NUM_CLARO;
+// Año Nuevo: solo blanco y los colores de las marcas. Si estaba elegido otro, cae al blanco.
+const COLORES_NUM_ANONUEVO = {
+  verde:    { nombre: 'Blanco (el de la pieza)', texto: '#FFFFFF', relleno: '#17492F', bolilla: '#17492F', etiqueta: '#F3D320' },
+  amarillo: { nombre: 'Amarillo',                texto: '#F3D320', relleno: '#17492F', bolilla: '#17492F', etiqueta: '#A4E08C' },
+  blanco:   { nombre: 'Verde claro',             texto: '#B9ECA4', relleno: '#17492F', bolilla: '#17492F', etiqueta: '#F3D320' },
+};
+const coloresNumDelDiseno = () => ({ oscuro:COLORES_NUM_OSCURO, navidad:COLORES_NUM_NAVIDAD,
+  anonuevo:COLORES_NUM_ANONUEVO })[app.diseno] || COLORES_NUM_CLARO;
 const colorNumActual = () => { const L = coloresNumDelDiseno(); return L[app.colorNumeros] || L.verde; };
 
 /* Fondos de la pieza — todos claros desde el 13/10/2026.
@@ -1094,8 +1135,33 @@ const FONDOS_NAVIDAD = {
     legal: '#3F4D45', rayaLegal: 'rgba(16,35,26,0.16)',
   },
 };
-const fondosDelDiseno = () => app.diseno === 'oscuro' ? FONDOS_OSCURO
-  : app.diseno === 'navidad' ? FONDOS_NAVIDAD : FONDOS_CLARO;
+// Año Nuevo: los fuegos van aparte (adornosAnoNuevo); acá solo cambia el cielo
+const _cielo = { titulo:'#F3D320', sub:'#FFFFFF', legal:'#A9C2B4', rayaLegal:'rgba(255,255,255,0.12)' };
+const FONDOS_ANONUEVO = {
+  verde: {
+    nombre: 'Noche verde', ..._cielo,
+    base: '#051710',
+    glows: [ { c:[98,187,71],  a:.20, x:.85, y:.03, r:.95 },
+             { c:[243,211,32], a:.10, x:.10, y:.12, r:.70 },
+             { c:[14,110,75],  a:.45, x:.50, y:1.0, r:1.10 } ],
+  },
+  mixto: {
+    nombre: 'Noche verde más clara', ..._cielo,
+    base: '#0A2A1D',
+    glows: [ { c:[98,187,71],  a:.24, x:.80, y:.05, r:1.0 },
+             { c:[14,110,75],  a:.50, x:.50, y:1.0, r:1.10 } ],
+  },
+  amarillo: {
+    nombre: 'Noche con brillo amarillo', ..._cielo,
+    base: '#0B150C',
+    glows: [ { c:[243,211,32], a:.20, x:.50, y:.05, r:1.0 },
+             { c:[14,110,75],  a:.35, x:.50, y:1.0, r:1.10 } ],
+  },
+  grafito: { nombre: 'Noche cerrada', ..._cielo, base: '#07100C', glows: [] },
+  imagen:  { nombre: 'Imagen propia', ..._cielo, base: '#051710', glows: [], legal:'#D5E3DA' },
+};
+const fondosDelDiseno = () => ({ oscuro:FONDOS_OSCURO, navidad:FONDOS_NAVIDAD,
+  anonuevo:FONDOS_ANONUEVO })[app.diseno] || FONDOS_CLARO;
 const fondoActual = () => fondosDelDiseno()[app.fondo] || fondosDelDiseno().verde;
 
 function drawFondo(){
@@ -1450,6 +1516,143 @@ function adornosFrente(){
   });
 }
 
+/* ==========================================================================
+   AÑO NUEVO (29/12/2026)
+   ==========================================================================
+   Fuegos artificiales dibujados con figuras, como los adornos de Navidad. A propósito no hay
+   ningún "2027" ni un reloj con números entre los adornos: al lado de una quiniela, una cifra
+   suelta parece un número sorteado. El año va solo en el mensaje del pie.                  */
+
+// un fuego: rayos que se abren y caen apenas, con un punto que brilla en cada punta
+function fuegoArtificial(x, y, r, color, punta, n){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.95);
+  halo.addColorStop(0, color + '4D'); halo.addColorStop(0.45, color + '1C'); halo.addColorStop(1, color + '00');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2); ctx.fill();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++){
+    const ang = i / n * Math.PI * 2 + (i % 2) * 0.05, largo = r * [1, 0.8, 0.6][i % 3];
+    const px = t => Math.cos(ang) * largo * t, py = t => Math.sin(ang) * largo * t + r * 0.13 * t * t;
+    const g = ctx.createLinearGradient(0, 0, px(1), py(1));
+    g.addColorStop(0, color + '00'); g.addColorStop(0.35, color + '55'); g.addColorStop(1, color + 'EE');
+    ctx.strokeStyle = g; ctx.lineWidth = Math.max(1.1, r * 0.013);
+    ctx.beginPath(); ctx.moveTo(px(0.16), py(0.16));
+    for (let t = 0.25; t <= 0.9; t += 0.13) ctx.lineTo(px(t), py(t));
+    ctx.stroke();
+    ctx.fillStyle = i % 3 ? color : punta;
+    ctx.shadowColor = color; ctx.shadowBlur = r * 0.09;
+    ctx.beginPath(); ctx.arc(px(0.97), py(0.97), Math.max(1.6, r * 0.021), 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
+
+// Estrellas y fuegos del cielo. Son siempre los mismos y llevan muchas sombras, así que se
+// dibujan una vez en una capa y después se suma esa capa: el video no los rehace por cuadro.
+let _cieloAN = null;
+function adornosAnoNuevo(){
+  if (!_cieloAN){
+    const capa = document.createElement('canvas');
+    capa.width = W; capa.height = H;
+    const antes = ctx;
+    ctx = capa.getContext('2d');
+    try {
+      const rnd = azar(33);
+      for (let i = 0; i < 90; i++){
+        ctx.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.45})`;
+        ctx.beginPath(); ctx.arc(rnd() * W, rnd() * 1720, 0.8 + rnd() * 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+      const A = (x, y, r, n) => fuegoArtificial(x, y, r, AN.amarillo, '#FFFFFF', n);
+      const V = (x, y, r, n) => fuegoArtificial(x, y, r, AN.verde, '#E9FFD9', n);
+      V(945, 84, 235, 34); A(500, 60, 130, 26); A(110, 70, 170, 30);            // arriba
+      A(1050, 640, 92, 22); V(24, 820, 100, 22); V(1052, 1060, 86, 22);         // márgenes
+      A(26, 1270, 92, 22); A(1054, 1450, 84, 20);
+    } finally { ctx = antes; }
+    _cieloAN = capa;
+  }
+  marco(() => {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(_cieloAN, 0, 0);
+    ctx.restore();
+  });
+}
+
+// el fuego chico de los costados de los chips, también en su capa
+const _fuegoChip = {};
+function fuegoChip(x, y, color){
+  if (!_fuegoChip[color]){
+    const capa = document.createElement('canvas');
+    capa.width = capa.height = 96;
+    const antes = ctx;
+    ctx = capa.getContext('2d');
+    try { fuegoArtificial(48, 48, 32, color, '#FFFFFF', 14); } finally { ctx = antes; }
+    _fuegoChip[color] = capa;
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(_fuegoChip[color], Math.round(x) - 48, Math.round(y) - 48);
+  ctx.restore();
+}
+
+// pie de Año Nuevo: sello dentado con el +18, cinta con el mensaje y la leyenda entera debajo
+function drawPieAnoNuevo(texto){
+  const F = fondoActual();
+  const cy = LEGAL.y + 34, R = 40, cx = 104;
+  if (app.fondo === 'imagen' && app.fondoImg){
+    const v = ctx.createLinearGradient(0, LEGAL.y - 80, 0, H);
+    v.addColorStop(0, `rgba(${T.velo},0)`); v.addColorStop(0.3, `rgba(${T.velo},0.9)`);
+    ctx.fillStyle = v; ctx.fillRect(0, LEGAL.y - 80, W, H - LEGAL.y + 80);
+  }
+
+  const x0 = cx + R - 12, x1 = 1004, h = 60, y0 = cy - h / 2;
+  ctx.fillStyle = AN.tarjeta;
+  rr(x0, y0, x1 - x0, h, h / 2); ctx.fill();
+  ctx.strokeStyle = AN.amarillo; ctx.lineWidth = 3;
+  rr(x0, y0, x1 - x0, h, h / 2); ctx.stroke();
+
+  // "¡Feliz 2027! Gracias por…": la frase entre signos va grande y amarilla, el resto normal
+  const msg = (app.mensajeAnoNuevo || '').trim();
+  const [, saludo, resto] = msg.match(/^(¡[^!]{1,40}!)\s*(.*)$/) || [null, '', msg];
+  const libre = x1 - x0 - 84, aire = saludo && resto ? 20 : 0;
+  let fS = 31, fR = 23, wS, wR;
+  for (;;){
+    ctx.font = `900 ${fS}px ${FF}`; wS = saludo ? ctx.measureText(saludo).width : 0;
+    ctx.font = `600 ${fR}px ${FF}`; wR = resto ? ctx.measureText(resto).width : 0;
+    if (wS + aire + wR <= libre || fR <= 12) break;
+    fS *= 0.96; fR *= 0.96;
+  }
+  const ini = (x0 + 30 + x1) / 2 - (wS + aire + wR) / 2;
+  ctx.fillStyle = AN.amarillo; ctx.font = `900 ${fS}px ${FF}`;
+  ctx.fillText(saludo, ini, cy + fS * 0.35);
+  ctx.fillStyle = '#FFFFFF'; ctx.font = `600 ${fR}px ${FF}`;
+  ctx.fillText(resto, ini + wS + aire, cy + fR * 0.35);
+
+  // sello con el +18
+  ctx.fillStyle = AN.verde;
+  ctx.beginPath();
+  for (let i = 0; i < 36; i++){
+    const a = i * Math.PI / 18, q = R * (i % 2 ? 0.98 : 1.2);
+    ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = AN.amarillo;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.78, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = AN.tinta;
+  ctx.font = `900 25px ${FF}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('+18', cx, cy + 9);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = F.legal;
+  ctx.font = `500 15.5px ${FF}`;
+  wrap(texto, 880).slice(0, 2)
+     .forEach((ln, i) => ctx.fillText(ln, 104 - R + 4, cy + R + 32 + i * 21));
+}
+
 /* Lockup LA33 + LA3CE, con las letras en sus colores originales (la variante A de antes),
    apoyado directo sobre el fondo claro. Los wordmarks van embebidos en blanco sobre
    transparente y se tiñen acá con source-in: son los archivos originales, sin redibujar.
@@ -1508,7 +1711,7 @@ function drawHeader(titulo, plataforma, P){
   const rotulo = String(titulo || '').trim();
   const grande = turno || juego;
   const chico = turno ? juego : rotulo.charAt(0).toUpperCase() + rotulo.slice(1).toLowerCase();
-  const maxW = tieneLogo(P) ? 600 : T.navidad ? 860 : 930;
+  const maxW = tieneLogo(P) ? 600 : T.navidad || T.anoNuevo ? 860 : 930;
 
   marco(() => {
     ctx.textBaseline = 'alphabetic';
@@ -1539,6 +1742,15 @@ function drawHeader(titulo, plataforma, P){
       const s = Math.max(m.width * 0.86, tam * 0.42);
       gorro(70 + ancho - m.width / 2 + s * 0.06, base - altoLetra - s * 0.06, s, 0.26);
       if (!tieneLogo(P)) acebo(70 + ancho + tam * 0.24, base - tam * 0.08, tam * 0.24, 0.15, false);
+    }
+
+    // Año Nuevo: dos destellos en la punta de la última letra
+    if (T.anoNuevo && grande.trim()){
+      const m = ctx.measureText([...grande.trim()].pop());
+      const x = 70 + ancho - m.width / 2, y = base - (m.actualBoundingBoxAscent || tam * 0.7);
+      const s = Math.max(m.width * 0.86, tam * 0.42);
+      destello(x + m.width * 0.62, y - s * 0.04, s * 0.36, '#FFFFFF');
+      destello(x + m.width * 0.98, y + s * 0.30, s * 0.16, AN.verdeClaro);
     }
 
     ctx.fillStyle = F.sub;
@@ -1851,16 +2063,27 @@ function drawChipsDuo(y, items, cfg){
     });
   }
 
+  // Año Nuevo: un fuego chico a cada lado
+  if (T.anoNuevo && items.length){
+    const xi = x, xf = x + total;
+    marco(() => {
+      if (xi > 90) fuegoChip(xi - 40, y + alto / 2, AN.amarillo);
+      if (xf < W - 90) fuegoChip(xf + 40, y + alto / 2, AN.verde);
+    });
+  }
+
   items.forEach(([t, color], i) => {
     const w = anchos[i], x0 = x;
     marco(() => {
       const nav = T.navidad ? (i % 2 ? NAV.rojo : NAV.verde) : null;
-      ctx.fillStyle = T.chipFondo;
+      // Año Nuevo: el segundo chip va lleno de amarillo
+      const lleno = T.anoNuevo && i % 2 === 1;
+      ctx.fillStyle = lleno ? AN.amarillo : T.chipFondo;
       rr(x0, y, w, alto, alto / 2); ctx.fill();
-      ctx.strokeStyle = nav || T.chipBorde; ctx.lineWidth = nav ? 3 : 2.5;
+      ctx.strokeStyle = nav || (lleno ? AN.amarillo : T.chipBorde); ctx.lineWidth = nav || T.anoNuevo ? 3 : 2.5;
       rr(x0, y, w, alto, alto / 2); ctx.stroke();
-      ctx.fillStyle = nav || (color === C.amarillo ? T.verde : T.fg);
-      ctx.font = `${nav ? 800 : 700} ${font}px ${FF}`;
+      ctx.fillStyle = nav || (T.anoNuevo ? (lleno ? AN.tinta : '#FFFFFF') : color === C.amarillo ? T.verde : T.fg);
+      ctx.font = `${nav || T.anoNuevo ? 800 : 700} ${font}px ${FF}`;
       tracked(t, x0 + w / 2, y + alto / 2 + font * 0.36, tracking, 'center');
     });
     x += w + gap;
@@ -2462,7 +2685,7 @@ function drawStickers(P, exportando){
       ctx.translate(s.x, s.y);
       ctx.rotate(s.rot * Math.PI / 180);
       ctx.scale(s.flip ? -1 : 1, 1);
-      if (s.placa && app.diseno === 'oscuro'){
+      if ((s.placa && app.diseno === 'oscuro') || (T.anoNuevo && s.esLogo)){
         // la placa abraza la parte visible del logo, no la imagen entera: el de Loto trae
         // mucho borde transparente y la placa tapaba el rótulo de la derecha
         const b = cajaVisible(s.img);
@@ -3818,6 +4041,14 @@ const QUINIELA_NAVIDAD = [
   { borde:'#1E7A3E', cabeza:'#EEF7F0', primera:'#A6DDB0', textoPrimera:'#0A3A1E', adorno:'mono' },
 ];
 
+// Año Nuevo: las cuatro alternan el amarillo de La 33 y el verde de La 3ce, sin adorno colgado
+const QUINIELA_ANONUEVO = [
+  { borde:'#E0BE00', cabeza:'#FFFFFF', primera:'#F3D320', textoPrimera:'#0D151F' },
+  { borde:'#62BB47', cabeza:'#FFFFFF', primera:'#62BB47', textoPrimera:'#0D151F' },
+  { borde:'#E0BE00', cabeza:'#FFFFFF', primera:'#F3D320', textoPrimera:'#0D151F' },
+  { borde:'#62BB47', cabeza:'#FFFFFF', primera:'#62BB47', textoPrimera:'#0D151F' },
+];
+
 // nombre de lotería (tal cual lo escribe o pega la persona) → su logo oficial.
 // Normalizado sin acentos para que "Lotería" / "Loteria" / mayúsculas o minúsculas
 // encuentren igual el logo.
@@ -3957,7 +4188,8 @@ ${PROMPT_CIERRE}`,
       // una sigue con su color (Río Negro las manda con La Rionegrina primero)
       const orden = ['LA NEUQUINA', 'LA RIONEGRINA', 'LOTERIA DE LA CIUDAD', 'LOTERIA DE LA PROVINCIA'];
       const k = orden.indexOf(sinAcentos(lo.nombre));
-      const NV = T.navidad ? QUINIELA_NAVIDAD[(k >= 0 ? k : i) % QUINIELA_NAVIDAD.length] : null;
+      const juegoCol = T.navidad ? QUINIELA_NAVIDAD : T.anoNuevo ? QUINIELA_ANONUEVO : null;
+      const NV = juegoCol ? juegoCol[(k >= 0 ? k : i) % juegoCol.length] : null;
       marco(() => {
         tarjeta(x, HEAD_Y, colW, BOTTOM + 10 - HEAD_Y, 18);
         if (NV){
@@ -3992,7 +4224,7 @@ ${PROMPT_CIERRE}`,
         tracked(lo.codigo || '', x + colW/2, HEAD_Y + 64, 0.5, 'center');
 
         // el moño o el acebo colgado de la esquina de arriba a la derecha
-        if (NV){
+        if (NV && NV.adorno){
           if (NV.adorno === 'mono') mono(x + colW - 14, HEAD_Y + 4, 34, NAV.rojo, 0.3);
           else acebo(x + colW - 16, HEAD_Y + 2, 30, 0.5, false);
         }
@@ -5709,7 +5941,8 @@ const PLANTILLAS = {
 const app = { actual:'ganadores', zonas:false, marca:'A',
               fondo:'verde', fondoImg:null, oscurecer:0.58, colorNumeros:'verde', diseno:'claro',
               // la cinta del pie en el diseño Navidad (el texto de la referencia)
-              mensajeNavidad:'Gracias por ser parte de la red de LA3CE y LA33' };
+              mensajeNavidad:'Gracias por ser parte de la red de LA3CE y LA33',
+              mensajeAnoNuevo:'¡Feliz 2027! Gracias por ser parte de la red de LA3CE y LA33' };
 const plantilla = () => PLANTILLAS[app.actual];
 
 // Una pieza completa. Con `t` dibuja ese instante de la animación; sin `t`, la pieza quieta
@@ -5717,8 +5950,8 @@ const plantilla = () => PLANTILLAS[app.actual];
 function pintarPieza(exportando, t){
   const P = plantilla();
   T = TEMAS[app.diseno] || TEMAS.claro;
-  // Cumpleaños tiene su propio diseño y no se viste de Navidad (Wiltter, 10/12/2026)
-  if (P.fondoPropio && T.navidad) T = TEMAS.claro;
+  // Cumpleaños tiene su propio diseño y no se viste de fiesta (Wiltter, 10/12/2026)
+  if (P.fondoPropio && (T.navidad || T.anoNuevo)) T = TEMAS.claro;
   ANIM.on = t !== undefined;
   ANIM.t = ANIM.on ? t : 99;
   ANIM.seq = 0;
@@ -5726,10 +5959,12 @@ function pintarPieza(exportando, t){
   // la de cumpleaños trae su propio fondo y su propio encabezado, y la leyenda se puede sacar
   if (P.fondoPropio) P.fondoPropio(); else drawFondo();
   if (T.navidad) adornosFondo();
+  if (T.anoNuevo) adornosAnoNuevo();
   if (!P.sinEncabezado) drawHeader(P.estado.titulo, P.estado.plataforma, P);
   P.draw(exportando);
   if (!P.estado.sinLegal){
     if (T.navidad) drawPieNavidad($('legal').value);
+    else if (T.anoNuevo) drawPieAnoNuevo($('legal').value);
     else drawPieLegal($('legal').value, P.coloresLegal ? P.coloresLegal() : null);
   }
   if (T.navidad) adornosFrente();
@@ -5979,20 +6214,24 @@ function renderSelectorColor(){
 }
 renderSelectorColor();
 
-// El diseño se cambia desde dos lugares: el desplegable "Diseño de la pieza" y el
-// interruptor de Navidad arriba de la vista previa. Los dos pasan por acá, así quedan
-// siempre de acuerdo. Al apagar Navidad se vuelve al último diseño de siempre que se usó
-// (claro u oscuro), no a uno fijo.
-let disenoSinNavidad = 'claro';
+// El diseño se cambia desde dos lugares: el desplegable "Diseño de la pieza" y los
+// interruptores de fiesta (Navidad y Año Nuevo) arriba de la vista previa. Todos pasan por
+// acá, así quedan siempre de acuerdo, y prender uno apaga el otro. Al apagarlos se vuelve al
+// último diseño de siempre que se usó (claro u oscuro), no a uno fijo.
+let disenoDeSiempre = 'claro';
 function pintarControlesDiseno(){
-  const nav = app.diseno === 'navidad';
-  if (!nav) disenoSinNavidad = app.diseno;
+  const nav = app.diseno === 'navidad', an = app.diseno === 'anonuevo';
+  if (!nav && !an) disenoDeSiempre = app.diseno;
   $('diseno').value = app.diseno;
   $('navidadExtra').style.display = nav ? 'block' : 'none';
+  $('anoNuevoExtra').style.display = an ? 'block' : 'none';
   $('toggleNavidad').checked = nav;
+  $('toggleAnoNuevo').checked = an;
+  const apagado = nav || an ? 'Apagado' : 'Apagado: salen las de siempre';
   $('toggleNavidadEstado').textContent = nav
-    ? 'Prendido: todas salen navideñas (menos Cumpleaños)'
-    : 'Apagado: salen las de siempre';
+    ? 'Prendido: todas salen navideñas (menos Cumpleaños)' : apagado;
+  $('toggleAnoNuevoEstado').textContent = an
+    ? 'Prendido: en todas menos Cumpleaños' : apagado;
 }
 function cambiarDiseno(d){
   app.diseno = TEMAS[d] ? d : 'claro';
@@ -6004,7 +6243,13 @@ function cambiarDiseno(d){
 $('diseno').value = app.diseno;
 $('diseno').addEventListener('change', e => cambiarDiseno(e.target.value));
 $('toggleNavidad').addEventListener('change', e =>
-  cambiarDiseno(e.target.checked ? 'navidad' : disenoSinNavidad));
+  cambiarDiseno(e.target.checked ? 'navidad' : disenoDeSiempre));
+$('toggleAnoNuevo').addEventListener('change', e =>
+  cambiarDiseno(e.target.checked ? 'anonuevo' : disenoDeSiempre));
+$('mensajeAnoNuevo').addEventListener('input', e => {
+  app.mensajeAnoNuevo = e.target.value;
+  draw();
+});
 $('mensajeNavidad').addEventListener('input', e => {
   app.mensajeNavidad = e.target.value;
   draw();
@@ -6460,7 +6705,7 @@ Object.entries(PLANTILLAS).forEach(([id, P]) => { ESTADOS_DE_FABRICA[id] = clona
 // color de números no tenía forma de volver al original desde la herramienta.
 const APP_DE_FABRICA = { fondo: app.fondo, fondoImg: app.fondoImg, marca: app.marca,
                          colorNumeros: app.colorNumeros, oscurecer: app.oscurecer, diseno: app.diseno,
-                         mensajeNavidad: app.mensajeNavidad };
+                         mensajeNavidad: app.mensajeNavidad, mensajeAnoNuevo: app.mensajeAnoNuevo };
 const LEGAL_DE_FABRICA = $('legal') ? $('legal').value : '';
 
 restaurarAutoguardado();
@@ -6475,6 +6720,7 @@ if (pInicial && PLANTILLAS[pInicial]) app.actual = pInicial;
 // mismo hace falta después de "Empezar de cero".
 function sincronizarAspecto(){
   $('mensajeNavidad').value = app.mensajeNavidad;
+  $('mensajeAnoNuevo').value = app.mensajeAnoNuevo;
   pintarControlesDiseno();
   renderSelectorColor();
   $('marca').value = app.marca;
