@@ -62,7 +62,9 @@
   header p{font-size:13px;color:#8a8a8a;margin-top:5px;max-width:660px;line-height:1.55}
 
   /* ---- barra de plantillas ---- */
-  .tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+  /* la barra: las plantillas a la izquierda y la festividad fija arriba a la derecha */
+  .barra{display:flex;gap:18px;align-items:flex-start;margin-bottom:20px}
+  .tabs{display:flex;gap:8px;flex:1 1 auto;min-width:0;flex-wrap:wrap}
   .tabs button{
     background:#1e1e1e;border:1px solid var(--borde);color:#999;
     padding:11px 20px;border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;
@@ -192,33 +194,49 @@
   #cv.grabbing{cursor:grabbing}
   .pie{font-size:11px;color:#666;margin-top:9px;line-height:1.6;max-width:378px}
 
-  /* interruptor de Navidad (10/12/2026): arriba de la vista previa, a la vista */
-  .toggle-navidad{
-    display:flex;align-items:center;gap:10px;max-width:378px;margin-bottom:10px;
-    padding:9px 12px;border-radius:10px;border:1px solid #2c2c2c;background:#1c1c1c;
-    cursor:pointer;user-select:none;font-size:13px;font-weight:600;color:#ddd;
+  /* festividad (30/12/2026): un solo desplegable para todas. Es un <select> nativo; donde el
+     navegador deja vestir la lista (base-select) sale oscura como el resto, y donde no,
+     sale la del sistema y funciona igual */
+  .festividad{
+    display:flex;align-items:center;gap:12px;flex:0 0 318px;
+    padding:9px 12px;border-radius:12px;border:1px solid #3a3a3a;background:#1c1c1c;
   }
-  .toggle-navidad svg{width:20px;height:20px;color:#5fd39b;flex:0 0 auto}
-  .toggle-navidad .txt{flex:1;line-height:1.3}
-  .toggle-navidad .txt small{display:block;font-size:10.5px;font-weight:500;color:#888}
-  .toggle-navidad input{position:absolute;opacity:0;width:1px;height:1px}
-  .toggle-navidad .riel{
-    position:relative;flex:0 0 42px;height:24px;border-radius:12px;background:#3a3a3a;
-    transition:background .18s;
+  .festividad > svg{width:24px;height:24px;color:#8f8f8f;flex:0 0 auto}
+  .festividad .campoFiesta{flex:1;min-width:0}
+  .festividad label{margin-bottom:5px;color:#b8b8b8}
+  .festividad.prendida{border-color:var(--fiesta);box-shadow:inset 0 0 0 1px var(--fiesta)}
+  .festividad.prendida > svg{color:var(--fiesta)}
+  #festividad{
+    width:100%;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid #4a4a4a;
+    background:#111;color:#fff;color-scheme:dark;cursor:pointer;
+    font-family:inherit;font-weight:700;font-size:max(1rem,1em);
   }
-  .toggle-navidad .riel::after{
-    content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
-    background:#fff;transition:transform .18s;
+  #festividad:hover{border-color:#6a6a6a}
+  #festividad:focus-visible{outline:2px solid #5fd39b;outline-offset:2px}
+  @supports (appearance:base-select){
+    #festividad, #festividad::picker(select){appearance:base-select}
+    #festividad{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+    #festividad::picker-icon{
+      width:20px;height:20px;transition:rotate .15s;
+      content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23c8c8c8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
+    }
+    #festividad:open::picker-icon{rotate:180deg}
+    #festividad::picker(select){
+      margin-top:6px;padding:6px;border:1px solid #4a4a4a;border-radius:10px;
+      background:#1c1c1c;box-shadow:0 14px 34px rgba(0,0,0,.6);
+    }
+    #festividad option{
+      min-height:44px;padding:0 12px;border-radius:7px;align-items:center;
+      color:#e8e8e8;font-weight:600;cursor:pointer;
+    }
+    #festividad option:hover, #festividad option:focus-visible{background:#2c2c2c;outline:none}
+    #festividad option:checked{font-weight:800;color:#fff}
+    #festividad option::checkmark{color:#5fd39b}
   }
-  .toggle-navidad input:checked + .riel{background:#C8102E}
-  .toggle-navidad input:checked + .riel::after{transform:translateX(18px)}
-  .toggle-navidad input:focus-visible + .riel{outline:2px solid #5fd39b;outline-offset:2px}
-  .toggle-navidad:has(input:checked){border-color:#7a1a26;background:#2a1418}
-  .toggle-navidad:has(input:checked) svg{color:#F4D27A}
-  /* el de Año Nuevo es el mismo interruptor, con los colores de las dos marcas */
-  .toggle-navidad.anonuevo input:checked + .riel{background:#62BB47}
-  .toggle-navidad.anonuevo:has(input:checked){border-color:#3f7a2e;background:#10261b}
-  .toggle-navidad.anonuevo:has(input:checked) svg{color:#F3D320}
+  @media (max-width:900px){
+    .barra{flex-wrap:wrap}
+    .tabs, .festividad{flex:1 1 100%}
+  }
 </style>
 </head>
 <body>
@@ -229,7 +247,17 @@
      LA3CE no se toca: siempre sale igual, la arme quien la arme.</p>
 </header>
 
-<div class="tabs" id="tabs"></div>
+<div class="barra">
+  <div class="tabs" id="tabs"></div>
+  <!-- todas las festividades en un solo lugar; las opciones salen de FESTIVIDADES -->
+  <div class="festividad" id="cajaFestividad">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h2"/><path d="M5 4v2"/><path d="M11.5 4l-.5 2"/><path d="M18 5h2"/><path d="M19 4v2"/><path d="M15 9l-1 1"/><path d="M18 13l2 -.5"/><path d="M18 19h2"/><path d="M19 18v2"/><path d="M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39"/></svg>
+    <div class="campoFiesta">
+      <label for="festividad">Plantillas de festividad</label>
+      <select id="festividad" name="festividad"></select>
+    </div>
+  </div>
+</div>
 
 <div class="guardado" id="guardado">
   <span id="guardadoTexto"></span>
@@ -264,14 +292,12 @@
       <select id="diseno">
         <option value="claro">Claro con tarjetas</option>
         <option value="oscuro">Oscuro editorial</option>
-        <option value="navidad">Navidad</option>
-        <option value="anonuevo">Año Nuevo</option>
       </select>
       <div id="navidadExtra" class="campo" style="display:none;margin-top:11px">
         <label for="mensajeNavidad">Mensaje de la cinta del pie</label>
         <input type="text" id="mensajeNavidad" maxlength="70">
         <p class="hint">Va al lado del +18, en todas las plantillas. La leyenda legal sigue
-          entera debajo. Para volver al diseño de siempre, elegí «Claro con tarjetas».</p>
+          entera debajo. Para volver a las de siempre, elegí «Ninguna» arriba a la derecha.</p>
       </div>
       <div id="anoNuevoExtra" class="campo" style="display:none;margin-top:11px">
         <label for="mensajeAnoNuevo">Mensaje de la cinta del pie</label>
@@ -337,21 +363,6 @@
         Ver animación
       </button>
     </div>
-    <!-- un solo toque para pasar todas las plantillas a Navidad y volver a las de siempre -->
-    <label class="toggle-navidad" for="toggleNavidad">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 4l-2 1l4 4l-3 1l4 4h-14l4 -4l-3 -1l4 -4l-2 -1z"/><path d="M14 17v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-3"/></svg>
-      <span class="txt">Plantillas de Navidad
-        <small id="toggleNavidadEstado">Apagado: salen las de siempre</small></span>
-      <input type="checkbox" id="toggleNavidad" role="switch">
-      <span class="riel" aria-hidden="true"></span>
-    </label>
-    <label class="toggle-navidad anonuevo" for="toggleAnoNuevo">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h2"/><path d="M5 4v2"/><path d="M11.5 4l-.5 2"/><path d="M18 5h2"/><path d="M19 4v2"/><path d="M15 9l-1 1"/><path d="M18 13l2 -.5"/><path d="M18 19h2"/><path d="M19 18v2"/><path d="M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39"/></svg>
-      <span class="txt">Plantillas de Año Nuevo
-        <small id="toggleAnoNuevoEstado">Apagado: salen las de siempre</small></span>
-      <input type="checkbox" id="toggleAnoNuevo" role="switch">
-      <span class="riel" aria-hidden="true"></span>
-    </label>
     <!-- los botones van acá, arriba de la vista previa (que queda fija al scrollear), para
          no tener que bajar hasta el final del panel a buscarlos (pedido del 13/10/2026) -->
     <div class="bajadas">
@@ -6214,24 +6225,34 @@ function renderSelectorColor(){
 }
 renderSelectorColor();
 
-// El diseño se cambia desde dos lugares: el desplegable "Diseño de la pieza" y los
-// interruptores de fiesta (Navidad y Año Nuevo) arriba de la vista previa. Todos pasan por
-// acá, así quedan siempre de acuerdo, y prender uno apaga el otro. Al apagarlos se vuelve al
-// último diseño de siempre que se usó (claro u oscuro), no a uno fijo.
+/* Las festividades del desplegable de arriba a la derecha. Para sumar una: su diseño en TEMAS
+   (con sus fondos, colores y adornos) y una línea acá; el desplegable se arma solo. Cada una va
+   en los colores de la fiesta, no en los de la agencia (Wiltter, 30/12/2026).
+     color: el del borde del desplegable mientras está puesta
+     extra: el bloque de "Diseño de la pieza" que se muestra solo con ella                  */
+const FESTIVIDADES = {
+  navidad:  { nombre:'Navidad',   color:'#E8435A', extra:'navidadExtra' },
+  anonuevo: { nombre:'Año Nuevo', color:'#F3D320', extra:'anoNuevoExtra' },
+};
+$('festividad').innerHTML = '<option value="">Ninguna (las de siempre)</option>' +
+  Object.entries(FESTIVIDADES).map(([k, f]) => `<option value="${k}">${f.nombre}</option>`).join('');
+$('diseno').insertAdjacentHTML('beforeend', '<optgroup label="Festividades">' +
+  Object.entries(FESTIVIDADES).map(([k, f]) => `<option value="${k}">${f.nombre}</option>`).join('') + '</optgroup>');
+
+// El diseño se cambia desde dos lugares: el desplegable de festividades y "Diseño de la pieza".
+// Los dos pasan por acá, así quedan siempre de acuerdo. Con «Ninguna» se vuelve al último
+// diseño de siempre que se usó (claro u oscuro), no a uno fijo.
 let disenoDeSiempre = 'claro';
 function pintarControlesDiseno(){
-  const nav = app.diseno === 'navidad', an = app.diseno === 'anonuevo';
-  if (!nav && !an) disenoDeSiempre = app.diseno;
+  const f = FESTIVIDADES[app.diseno];
+  if (!f) disenoDeSiempre = app.diseno;
   $('diseno').value = app.diseno;
-  $('navidadExtra').style.display = nav ? 'block' : 'none';
-  $('anoNuevoExtra').style.display = an ? 'block' : 'none';
-  $('toggleNavidad').checked = nav;
-  $('toggleAnoNuevo').checked = an;
-  const apagado = nav || an ? 'Apagado' : 'Apagado: salen las de siempre';
-  $('toggleNavidadEstado').textContent = nav
-    ? 'Prendido: todas salen navideñas (menos Cumpleaños)' : apagado;
-  $('toggleAnoNuevoEstado').textContent = an
-    ? 'Prendido: en todas menos Cumpleaños' : apagado;
+  $('festividad').value = f ? app.diseno : '';
+  $('cajaFestividad').classList.toggle('prendida', !!f);
+  $('cajaFestividad').style.setProperty('--fiesta', f ? f.color : '');
+  Object.entries(FESTIVIDADES).forEach(([k, x]) => {
+    $(x.extra).style.display = k === app.diseno ? 'block' : 'none';
+  });
 }
 function cambiarDiseno(d){
   app.diseno = TEMAS[d] ? d : 'claro';
@@ -6242,10 +6263,7 @@ function cambiarDiseno(d){
 }
 $('diseno').value = app.diseno;
 $('diseno').addEventListener('change', e => cambiarDiseno(e.target.value));
-$('toggleNavidad').addEventListener('change', e =>
-  cambiarDiseno(e.target.checked ? 'navidad' : disenoDeSiempre));
-$('toggleAnoNuevo').addEventListener('change', e =>
-  cambiarDiseno(e.target.checked ? 'anonuevo' : disenoDeSiempre));
+$('festividad').addEventListener('change', e => cambiarDiseno(e.target.value || disenoDeSiempre));
 $('mensajeAnoNuevo').addEventListener('input', e => {
   app.mensajeAnoNuevo = e.target.value;
   draw();
