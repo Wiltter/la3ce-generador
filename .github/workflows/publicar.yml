@@ -1,0 +1,42 @@
+# Publica index.html en GitHub Pages: https://wiltter.github.io/la3ce-generador/
+# Reemplaza a la publicación automática de Pages, que el 30/12/2026 quedó en cola sin máquina.
+# Si una máquina no arranca: pestaña Actions > Publicar > Run workflow, y elegir otra.
+name: Publicar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      maquina:
+        description: Máquina que publica
+        type: choice
+        default: ubuntu-24.04-arm
+        options: [ubuntu-24.04-arm, ubuntu-latest, windows-latest, macos-latest]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ${{ inputs.maquina || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.sitio.outputs.page_url }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: No cambiar los fines de línea (Windows)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - name: Solo la página
+        run: mkdir _site && cp index.html _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: sitio
+        uses: actions/deploy-pages@v5
