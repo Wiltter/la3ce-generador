@@ -114,13 +114,14 @@
   button.peligro:hover{background:#3a1c1a;border-color:#8b3a34}
   .soloIco{padding:0;width:32px;min-height:32px}
   label{display:block;font-weight:600;color:var(--texto2)}
-  input[type=text],select,textarea{
+  input[type=text],input[type=date],select,textarea{
     width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--linea);border-radius:8px;background:#0f110f;
   }
   input[type=color]{width:100%;height:36px;padding:2px;border:1px solid var(--linea);border-radius:8px;background:#0f110f;cursor:pointer}
   select{cursor:pointer;font-weight:600}
   textarea{line-height:1.5;resize:vertical;min-height:62px}
-  input[type=text]:hover,select:hover,textarea:hover{border-color:#56605a}
+  input:disabled{opacity:.4}
+  input[type=text]:hover,input[type=date]:hover,select:hover,textarea:hover{border-color:#56605a}
   input::placeholder,textarea::placeholder{color:#8f9992}
   .campo>span,.campo>label{display:block;margin-bottom:4px}
   .linea{display:flex;gap:10px;align-items:end}
@@ -162,6 +163,8 @@
   .bloque>h2,#panelPlantilla>h2{margin-bottom:6px}
   .bloque+.hint{margin-top:8px}
   .hint+.bloque{margin-top:18px}
+  .campo+.bloque{margin-top:16px}
+  .bloque>button+.bloque{margin-top:10px}
   .mas{margin-top:14px;border-top:1px solid var(--linea)}
   .mas>summary{display:flex;align-items:center;gap:8px;min-height:42px;font-weight:700;cursor:pointer;list-style:none;border-radius:6px}
   .mas>summary::-webkit-details-marker{display:none}
@@ -216,12 +219,13 @@
   }
   #tabs{display:flex;flex-direction:column;gap:3px;overflow:auto;scrollbar-width:thin}
   #tabs h2{margin:9px 0 1px 10px;font-size:14px;font-weight:700;color:var(--texto2)}
-  #tabs .par{display:flex;gap:3px}
-  #tabs button{flex:0 0 auto;min-height:34px;justify-content:start;padding:4px 10px;background:none;border-color:transparent;font-weight:600}
+  #tabs .par{display:flex;flex-wrap:wrap;gap:3px}
+  #tabs button{flex:0 0 auto;min-height:34px;white-space:nowrap;justify-content:start;padding:4px 10px;background:none;border-color:transparent;font-weight:600}
   #tabs .par button{flex:1 1 auto;padding:4px 8px;justify-content:center;background:var(--panel)}
   #tabs button:hover{background:var(--panel2)}
   #tabs button[aria-current]{background:var(--verde);color:#fff;font-weight:800}
   @media (max-height:720px){#tabs h2{margin-top:5px;line-height:1.3}#tabs button{min-height:30px;padding-block:2px}}
+  @media (max-height:630px){#tabs{gap:2px}#tabs button{min-height:27px}}
 
   /* la pieza: siempre entera, manda el lado que falte */
   .escena{position:relative;container-type:size;display:grid;place-items:center;min-width:0;min-height:0}
@@ -307,6 +311,8 @@
   .premios thead th{padding:0 6px 4px;text-align:left;font-weight:600;color:var(--texto2);white-space:nowrap}
   .premios td{padding:2px 3px}
   .premios td:last-child,.premios th:last-child{width:38px}
+  .premios .tilde{text-align:center}
+  .premios .tilde input{width:20px;height:20px;vertical-align:middle;accent-color:var(--verde-claro);cursor:pointer}
   .premios input[type=text]{min-height:30px;padding:3px 8px}
   .premios.niveles th:nth-child(1){width:17%}.premios.niveles th:nth-child(3){width:26%}
   .premios.niveles.ancha th:nth-child(1){width:36%}
@@ -351,7 +357,8 @@
     .mesa{display:flex;flex-direction:column;padding:12px 14px;--fila:34px}
     #tabs{flex-direction:row;align-items:center;gap:6px;overflow-x:auto;padding:2px}
     #tabs h2{flex:0 0 auto;margin:0 0 0 8px}
-    #tabs button{min-height:40px;white-space:nowrap}
+    #tabs button{min-height:40px}
+    #tabs .par{flex:0 0 auto;flex-wrap:nowrap}
     .escena{height:min(78dvh,calc((100vw - 28px) * 16 / 9))}
     .acciones .arriba{flex:0 0 auto}
     .bajadas{position:fixed;z-index:2;inset:auto 0 0;flex-direction:row;padding:10px 14px;background:var(--fondo);border-top:1px solid var(--linea)}
@@ -708,6 +715,7 @@ const ICONOS = {
   "arrow-up": '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
   "check": '<path d="M5 12l5 5l10 -10"/>',
   "chevron-down": '<path d="M6 9l6 6l6 -6"/>',
+  "clock": '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/>',
   "cloud-download": '<path d="M19 18a3.5 3.5 0 0 0 0 -7h-1a5 4.5 0 0 0 -11 -2a4.6 4.4 0 0 0 -2.1 8.4"/><path d="M12 13l0 9"/><path d="M9 19l3 3l3 -3"/>',
   "copy": '<path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
   "download": '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/>',
@@ -2827,15 +2835,19 @@ function tablaPremios(cats, opts){
 }
 
 /* Una lista de renglones iguales (ganadores, cupones, horarios).
-   cols = [{ k:'carton', t:'Cartón', w:'18%', plata:true }] */
+   cols = [{ k:'carton', t:'Cartón', w:'18%', plata:true }]
+   Con `apaga` la columna es una tilde, y tildada deja sin uso las columnas que nombra. */
 function tablaFilas(lista, cols, opts){
   const { nuevo, agregar, min = 0, max = 12, alCambiar } = opts;
   const caja = document.createElement('div');
   caja.className = 'bloque';
+  const apagada = (f, k) => cols.some(c => c.apaga && f[c.k] && c.apaga.includes(k));
+  const casillero = (f, i, c) => c.apaga
+    ? `<td class="tilde"><input type="checkbox" data-fila="${i}" data-col="${c.k}"${f[c.k] ? ' checked' : ''} aria-label="${c.t}, renglón ${i + 1}"></td>`
+    : `<td><input type="text" data-fila="${i}" data-col="${c.k}"${c.plata ? ' data-plata' : ''}${c.plata || c.num ? ' inputmode="numeric"' : ''}${c.guia ? ` placeholder="${c.guia}"` : ''}${apagada(f, c.k) ? ' disabled' : ''} value="${esc(c.plata ? fmt(f[c.k]) : f[c.k])}" aria-label="${c.t}, renglón ${i + 1}"></td>`;
   const pintarTabla = () => {
     caja.innerHTML = `<div class="cajaFilas"><table class="premios" style="min-width:${cols.length > 5 ? 480 : 0}px"><thead><tr>${cols.map(c => `<th scope="col"${c.w ? ` style="width:${c.w}"` : ''}>${c.t}</th>`).join('')}<th><span class="oculto">Quitar</span></th></tr></thead>
-      <tbody>${lista.map((f, i) => `<tr>${cols.map(c =>
-        `<td><input type="text" data-fila="${i}" data-col="${c.k}"${c.plata ? ' data-plata' : ''}${c.plata || c.num ? ' inputmode="numeric"' : ''}${c.guia ? ` placeholder="${c.guia}"` : ''} value="${esc(c.plata ? fmt(f[c.k]) : f[c.k])}" aria-label="${c.t}, renglón ${i + 1}"></td>`).join('')}
+      <tbody>${lista.map((f, i) => `<tr>${cols.map(c => casillero(f, i, c)).join('')}
         <td><button type="button" class="soloIco" data-quitar="${i}" aria-label="Quitar el renglón ${i + 1}"${lista.length <= min ? ' disabled' : ''}>${icono('x')}</button></td></tr>`).join('')}</tbody></table></div>
       <button type="button" data-agregar${lista.length >= max ? ' disabled' : ''}>${icono('plus')}${agregar}</button>`;
   };
@@ -2843,7 +2855,8 @@ function tablaFilas(lista, cols, opts){
   conectarMontos(caja, 'col', el => lista[el.dataset.fila]);
   caja.addEventListener('input', e => {
     const { fila, col } = e.target.dataset, c = cols.find(x => x.k === col);
-    lista[fila][col] = c.leer ? c.leer(e.target.value) : e.target.value;
+    lista[fila][col] = c.apaga ? e.target.checked : c.leer ? c.leer(e.target.value) : e.target.value;
+    if (c.apaga) c.apaga.forEach(k => { caja.querySelector(`[data-fila="${fila}"][data-col=${k}]`).disabled = e.target.checked; });
     cambio();
   });
   // lo que se acomoda recién al salir del casillero (la hora: "1145" → "11:45")
@@ -5731,8 +5744,8 @@ const cumple = {
 /* ==========================================================================
    PLANTILLAS · HORARIOS (30/12/2026)
    Los dos flyers de "Horarios para realizar tus jugadas" (verde de LA3CE y amarillo de La 33),
-   pasados a la herramienta con las mismas medidas, y su versión para el Quini 6. Son piezas
-   fijas: traen su fondo, su encabezado y su leyenda, y no dependen del sorteo del día.
+   pasados a la herramienta con las mismas medidas, y sus versiones para el Quini 6 y para un
+   feriado o día especial. Son piezas fijas: traen su fondo, su encabezado y su leyenda, y no dependen del sorteo del día.
    Los dos colores comparten los horarios: se corrige una vez y cambia en las dos.
    ========================================================================== */
 
@@ -5766,6 +5779,13 @@ const fredoka = (peso, tam) => `${peso} ${tam}px "Fredoka", ${FF}`;
 function arreglarHora(v){
   const m = String(v).trim().match(/^(\d{1,2})\D?(\d{2})?$/);
   return m && +m[1] < 24 && +(m[2] || 0) < 60 ? m[1].padStart(2, '0') + ':' + (m[2] || '00') : String(v).trim();
+}
+
+// "2026-12-31" → "jueves 31 de diciembre". Con los números sueltos: new Date('2026-12-31') es
+// medianoche en Londres, y acá daría el 30
+function diaEscrito(iso){
+  const [a, m, d] = String(iso).split('-').map(Number);
+  return d ? new Date(a, m - 1, d).toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' }).replace(',', '') : '';
 }
 
 // dónde apoya un renglón dentro de una caja, con la misma cuenta que hace el navegador
@@ -5818,7 +5838,9 @@ function renglonesConNegrita(texto, resalta, maxW, tam){
   return lineas;
 }
 
-/* op: { id, estado, filas:{ top, bottom, alto, gap }, columnas } */
+/* op: { id, nombre, bajada, filas, columnas, nueva, lugar:{ top, bottom, alto, gap } }
+   Con `feriado` la pieza es de un día puntual: lleva la fecha, cada turno puede no tener sorteo
+   y también sirve para avisar que ese día se cierra. */
 function plantillaHorarios(op){
   return {
     nombre: op.nombre,
@@ -5826,10 +5848,10 @@ function plantillaHorarios(op){
     legalPropia: true,                             // la dibuja acá abajo, no pintarPieza()
     zonaLegal: { y:1532, alto:92 },
     versiones: VERSIONES_HORARIOS,
-    get archivo(){ return `${this.version().archivo}-${op.id}`; },
+    get archivo(){ return `${this.version().archivo}-${op.id}${this.estado.dia ? '_' + this.estado.dia : ''}`; },
     version(){ return VERSIONES_HORARIOS[this.estado.color] || VERSIONES_HORARIOS.verde; },
     estado: {
-      titulo:'Horarios', bajada: op.bajada, filas: op.filas,
+      titulo:'Horarios', bajada: op.bajada, filas: op.filas, ...op.feriado,
       aviso:'Envianos tu jugada con anticipación para poder realizarla correctamente y evitar errores de último momento.',
       resalta:'con anticipación', legal: LEGAL_HORARIOS, color:'verde',
       stickers: op.stickers || [], stkSel: -1,
@@ -5842,15 +5864,34 @@ function plantillaHorarios(op){
       if (!VERSIONES_HORARIOS[E.color]) E.color = 'verde';
     },
 
+    cerrado(){ return this.estado.modo === 'cerrado'; },
+    // lo de un día puntual: que tenga fecha, que no haya pasado y que las horas no sean las de siempre
+    estadoFeriado(){
+      const E = this.estado, dia = diaEscrito(E.dia);
+      if (!dia) return { tipo:'ojo', t:'Falta elegir el día.', d:'Elegilo en Datos antes de descargar.' };
+      if (E.dia < isoDia(0)) return { tipo:'ojo', t:`El ${dia} ya pasó.`, d:'Cambiá el día antes de descargar.' };
+      if (this.cerrado()) return E.vuelven && E.vuelven <= E.dia
+        ? { tipo:'ojo', t:'Revisá cuándo vuelven a abrir.', d:`Tiene que ser después del ${dia}.` }
+        : { tipo:'bien', t:`Cerrado el ${dia}.`, d: this.version().nombre + '.' };
+      const se = E.filas.filter(f => !f.no);
+      if (!se.length) return { tipo:'ojo', t:'No quedó ningún turno.', d:'Si ese día no abren, elegí «Cerramos».' };
+      const siempre = horariosQuiniela.estado.filas;
+      if (se.length === E.filas.length && se.length === siempre.length && se.every((f, i) => f.hora && f.hora === siempre[i].hora))
+        return { tipo:'ojo', t:'Son las horas de siempre.', d:`Corregí las que cambian el ${dia}.` };
+    },
+
     // no es un sorteo: lo único que puede faltar es una hora
     estadoPropio(){
-      const sin = this.estado.filas.filter(f => !String(f.hora).trim()).map(f => f.nombre);
+      const especial = op.feriado && this.estadoFeriado();
+      if (especial) return especial;
+      const filas = this.estado.filas.filter(f => !f.no);
+      const sin = filas.filter(f => !String(f.hora).trim()).map(f => f.nombre);
       // solo números y no es una hora ("25:99"). Un texto ("consultá") sí puede ir
-      const rara = this.estado.filas.find(f => /^[\d:.\s]+$/.test(f.hora) && !/^([01]\d|2[0-3]):[0-5]\d$/.test(arreglarHora(f.hora)));
+      const rara = filas.find(f => /^[\d:.\s]+$/.test(f.hora) && !/^([01]\d|2[0-3]):[0-5]\d$/.test(arreglarHora(f.hora)));
       return sin.length
-        ? { tipo:'ojo', t:`Falta la hora de ${sin.join(' y ')}.`, d:'Escribila en Datos antes de descargar.' }
+        ? { tipo:'ojo', t:`Falta la hora de ${sin.join(', ').replace(/, ([^,]*)$/, ' y $1')}.`, d:'Escribila en Datos antes de descargar.' }
         : rara ? { tipo:'ojo', t:`Revisá la hora de ${rara.nombre}.`, d:`«${rara.hora}» no es una hora.` }
-        : { tipo:'bien', t:`${this.version().nombre}.`, d:'Revisá las horas antes de descargar.' };
+        : { tipo:'bien', t: op.feriado ? `${mayus(diaEscrito(this.estado.dia))}.` : `${this.version().nombre}.`, d:'Revisá las horas antes de descargar.' };
     },
 
     fondoPropio(){
@@ -5875,7 +5916,9 @@ function plantillaHorarios(op){
     },
 
     draw(){
-      const E = this.estado, V = this.version();
+      const E = this.estado, V = this.version(), cerrado = this.cerrado();
+      const kTitulo = cerrado ? 'tituloCerrado' : 'titulo', titulo = E[kTitulo];
+      const bajada = !op.feriado ? E.bajada : `${cerrado ? '' : E.bajada} ${diaEscrito(E.dia) || '(falta elegir el día)'}`.trim();
       ctx.textBaseline = 'alphabetic';
 
       marco(() => {
@@ -5889,22 +5932,24 @@ function plantillaHorarios(op){
           ctx.restore();
         });
 
-        const tam = fit(E.titulo, 960, 168, 400, 'Pacifico'), css = `400 ${tam}px Pacifico`;
-        const yT = apoyo(css, 282, 226.8);
+        const tam = fit(titulo, 960, 168, 400, 'Pacifico'), css = `400 ${tam}px Pacifico`;
+        const yT0 = apoyo(css, 282, 226.8);
+        // una letra que baja ("especial") sube el título lo justo para no meterse en el cartel de abajo
+        const yT = Math.min(yT0, 492 - ctx.measureText(titulo).actualBoundingBoxDescent - 11 * tam / 168);
         ctx.textAlign = 'center';
         ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
-        ctx.strokeStyle = V.oscuro; ctx.lineWidth = 22 * tam / 168; ctx.strokeText(E.titulo, 540, yT);
-        ctx.fillStyle = '#fff'; ctx.fillText(E.titulo, 540, yT);
-        zona(150, 300, 780, 190, 'titulo');
+        ctx.strokeStyle = V.oscuro; ctx.lineWidth = 22 * tam / 168; ctx.strokeText(titulo, 540, yT);
+        ctx.fillStyle = '#fff'; ctx.fillText(titulo, 540, yT);
+        zona(150, 300, 780, 190, kTitulo);
 
-        if (E.bajada.trim()){
-          const tb = fit(E.bajada, 860, 54, 700, 'Fredoka'), cb = fredoka(700, tb);
+        if (bajada.trim()){
+          const tb = fit(bajada, op.feriado ? 780 : 860, 54, 700, 'Fredoka'), cb = fredoka(700, tb);
           ctx.font = cb;
-          const w = ctx.measureText(E.bajada).width + 80;
+          const w = ctx.measureText(bajada).width + 80;
           ctx.fillStyle = V.pildora; rr(540 - w / 2, 503, w, 84, 42); ctx.fill();
           const yb = apoyo(cb, 516, 54);
-          ctx.fillStyle = V.pildoraTexto; ctx.fillText(E.bajada, 540, yb);
-          zona(540 - w / 2, 503, w, 84, 'bajada');
+          ctx.fillStyle = V.pildoraTexto; ctx.fillText(bajada, 540, yb);
+          zona(540 - w / 2, 503, w, 84, op.feriado ? 'dia' : 'bajada');
         }
         ctx.textAlign = 'left';
       });
@@ -5913,7 +5958,8 @@ function plantillaHorarios(op){
       const { top, bottom, alto, gap } = op.lugar, n = E.filas.length;
       const k = Math.min(1, (bottom - top) / (n * alto + (n - 1) * gap));
       const y0 = top + (bottom - top - (n * alto + (n - 1) * gap) * k) / 2;
-      E.filas.forEach((f, i) => {
+      if (cerrado) this.dibujarCerrado(V, (top + bottom) / 2);
+      else E.filas.forEach((f, i) => {
         const y = y0 + i * (alto + gap) * k, cy = y + alto * k / 2;
         aparecer(540, cy, () => {
           ctx.save();
@@ -5925,22 +5971,28 @@ function plantillaHorarios(op){
           ctx.fillStyle = '#fff'; rr(110, 0, 860, alto, alto / 2); ctx.fill();
 
           const reloj = alto - 26;
-          relojDe(f.hora, 124, 13, reloj, V);
+          relojDe(f.no ? '' : f.hora, 124, 13, reloj, V);
 
           // de derecha a izquierda: "hs", la hora y "hasta las"
           const hora = String(f.hora).trim() || '--:--', cAnton = `400 78px Anton, ${FF}`, c32 = fredoka(600, 32);
           const yh = apoyo(cAnton, (alto - 85.8) / 2, 85.8);
           ctx.font = c32;
-          const xhs = 932 - ctx.measureText('hs').width;
-          ctx.fillStyle = V.gris; ctx.fillText('hs', xhs, yh);
-          ctx.font = cAnton;
-          const xh = xhs - 8 - ctx.measureText(hora).width;
-          ctx.fillStyle = V.hora; ctx.fillText(hora, xh, yh);
-          let x = xh;
-          if (String(f.antes || '').trim()){
-            const ya = apoyo(c32, (alto - 32) / 2, 32);
-            x -= 16 + ctx.measureText(f.antes).width;
-            ctx.fillStyle = V.gris; ctx.fillText(f.antes, x, ya);
+          let x;
+          if (f.no){
+            const c54 = fredoka(700, 54), yn = apoyo(c54, (alto - 54) / 2, 54);
+            x = 932 - ctx.measureText('no hay').width;
+            ctx.fillStyle = V.gris; ctx.fillText('no hay', x, yn);
+          } else {
+            const xhs = 932 - ctx.measureText('hs').width;
+            ctx.fillStyle = V.gris; ctx.fillText('hs', xhs, yh);
+            ctx.font = cAnton;
+            x = xhs - 8 - ctx.measureText(hora).width;
+            ctx.fillStyle = V.hora; ctx.fillText(hora, x, yh);
+            if (String(f.antes || '').trim()){
+              const ya = apoyo(c32, (alto - 32) / 2, 32);
+              x -= 16 + ctx.measureText(f.antes).width;
+              ctx.fillStyle = V.gris; ctx.fillText(f.antes, x, ya);
+            }
           }
 
           // el nombre, solo o con su aclaración debajo
@@ -5955,8 +6007,8 @@ function plantillaHorarios(op){
           ctx.restore();
         });
         zona(110, y, 860, alto * k, `[data-fila="${i}"][data-col=nombre]`);
-        zona(110, y, 130, alto * k, `[data-fila="${i}"][data-col=hora]`);
-        zona(690, y, 280, alto * k, `[data-fila="${i}"][data-col=hora]`);
+        zona(110, y, 130, alto * k, `[data-fila="${i}"][data-col=${f.no ? 'no' : 'hora'}]`);
+        zona(690, y, 280, alto * k, `[data-fila="${i}"][data-col=${f.no ? 'no' : 'hora'}]`);
       });
 
       if (E.aviso.trim()){
@@ -5994,21 +6046,61 @@ function plantillaHorarios(op){
       zona(110, 1530, 860, 100, 'legal');
     },
 
+    // la tarjeta de "ese día no abrimos", en el lugar de los turnos
+    dibujarCerrado(V, cy){
+      const vuelven = diaEscrito(this.estado.vuelven), alto = vuelven ? 400 : 300, y = cy - alto / 2;
+      aparecer(540, cy, () => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 18;
+        ctx.fillStyle = '#fff'; rr(110, y, 860, alto, 62); ctx.fill();
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.fillStyle = V.oscuro; rr(110, y + 10, 860, alto, 62); ctx.fill();
+        ctx.fillStyle = '#fff'; rr(110, y, 860, alto, 62); ctx.fill();
+        ctx.textAlign = 'center';
+        const cA = `400 190px Anton, ${FF}`;
+        ctx.fillStyle = V.hora; ctx.fillText('CERRADO', 540, apoyo(cA, vuelven ? y + 45 : cy - 105, 210));
+        if (vuelven){
+          const t = `volvemos el ${vuelven}`, css = fredoka(700, fit(t, 780, 50, 700, 'Fredoka'));
+          ctx.fillStyle = V.oscuro; ctx.fillText(t, 540, apoyo(css, y + 290, 50));
+        }
+        ctx.restore();
+      });
+      zona(110, y, 860, alto, 'vuelven');
+    },
+
     panel(cont){
-      const E = this.estado;
-      cont.innerHTML = `
-        <h2>${op.rotuloFilas}</h2>
-        <div data-tabla></div>
-        <p class="hint">Vale para la verde y la amarilla: se cambia una sola vez.</p>
+      const E = this.estado, cerrado = this.cerrado();
+      const elDia = op.feriado ? `
+        <div class="linea">
+          <label class="campo"><span>Qué día</span><input type="date" data-h="dia" value="${esc(E.dia)}"></label>
+          <label class="campo"><span>Ese día</span><select data-h="modo">
+            <option value="horario">Se juega con otro horario</option>
+            <option value="cerrado"${cerrado ? ' selected' : ''}>Cerramos</option></select></label>
+        </div>` : '';
+      const arriba = cerrado ? `${elDia}
+        <label class="campo"><span>Cuándo vuelven a abrir (si lo dejás vacío, no se pone)</span><input type="date" data-h="vuelven" value="${esc(E.vuelven)}"></label>
         <div class="bloque"><h2>Textos</h2>
-          <div class="linea">${campo('Título', 'titulo', E.titulo)}${campo('Debajo del título', 'bajada', E.bajada)}</div>
+          ${campo('Título', 'tituloCerrado', E.tituloCerrado)}` : `${elDia}
+        <div${op.feriado ? ' class="bloque"' : ''}><h2>${op.rotuloFilas}</h2>
+        ${op.feriado ? `<button type="button" data-siempre>${icono('clock')}Poner las horas de siempre</button>` : ''}
+        <div data-tabla></div></div>
+        <p class="hint">${op.feriado ? 'Vale para la verde y la amarilla. Si una agencia hace otro horario, cambialo antes de bajar la suya.'
+          : 'Vale para la verde y la amarilla: se cambia una sola vez.'}</p>
+        <div class="bloque"><h2>Textos</h2>
+          <div class="linea">${campo('Título', 'titulo', E.titulo)}${campo(op.feriado ? 'Antes del día' : 'Debajo del título', 'bajada', E.bajada)}</div>`;
+      cont.innerHTML = `${arriba}
           <label class="campo"><span>Aviso</span><textarea data-h="aviso" rows="3">${esc(E.aviso)}</textarea></label>
           ${campo('Parte del aviso que va resaltada', 'resalta', E.resalta)}
           <label class="campo"><span>Leyenda legal</span><textarea data-h="legal" rows="2">${esc(E.legal)}</textarea></label>
           <p class="hint">La leyenda y el +18 son obligatorios. Si la borrás, vuelve la original.</p></div>`;
-      cont.querySelector('[data-tabla]').replaceWith(tablaFilas(E.filas, op.columnas,
+      if (!cerrado) cont.querySelector('[data-tabla]').replaceWith(tablaFilas(E.filas, op.columnas,
         { nuevo: op.nueva, agregar: op.agregar, min:1, max:6 }));
-      conectarCamposH(cont, E);
+      const rehacer = foco => { this.panel(cont); draw(); cont.querySelector(foco).focus(); };
+      conectarCamposH(cont, E, k => { if (k === 'modo') rehacer('[data-h=modo]'); });
+      cont.querySelector('[data-siempre]')?.addEventListener('click', () => {
+        E.filas = horariosQuiniela.estado.filas.map(f => ({ ...op.nueva(), ...f }));
+        rehacer('[data-siempre]');
+      });
     },
   };
 }
@@ -6034,6 +6126,18 @@ const horariosQuini = plantillaHorarios({
   columnas: [{ k:'nombre', t:'Día' }, { k:'detalle', t:'Aclaración', w:'28%' }, { k:'antes', t:'Texto', w:'21%' }, COL_HORA],
   stickers: [ { ...nuevoLogoSticker('quini'), x:540, y:758, esc:0.64 } ],
 });
+// Un feriado, el 24 o el 31. Las horas arrancan vacías a propósito: si vinieran puestas las de
+// siempre, sería fácil publicar un horario que ese día no corre.
+const horariosFeriado = plantillaHorarios({
+  id:'horarios-feriado', nombre:'Horario de feriado', bajada:'para jugar el',
+  feriado: { titulo:'Horario especial', modo:'horario', dia:'', tituloCerrado:'Feriado', vuelven:'' },
+  rotuloFilas:'Hasta qué hora se juega', agregar:'Agregar un turno',
+  lugar: { top:612, bottom:1284, alto:124, gap:13 },
+  nueva: () => ({ nombre:'Turno', detalle:'', antes:'hasta las', hora:'', no:false }),
+  filas: ['Previa', 'Primera', 'Matutina', 'Vespertina', 'Nocturna']
+    .map(nombre => ({ nombre, detalle:'', antes:'hasta las', hora:'', no:false })),
+  columnas: [{ k:'nombre', t:'Turno' }, { k:'antes', t:'Texto', w:'24%' }, COL_HORA, { k:'no', t:'No hay', w:'62px', apaga:['antes', 'hora'] }],
+});
 
 const PLANTILLAS = {
   ganadores, quiniela, quini,
@@ -6049,6 +6153,7 @@ const PLANTILLAS = {
   cumple,
   'horarios-quiniela': horariosQuiniela,
   'horarios-quini': horariosQuini,
+  'horarios-feriado': horariosFeriado,
 };
 const app = { actual:'quiniela', zonas:false, marca:'A',
               fondo:'verde', fondoImg:null, oscurecer:0.58, colorNumeros:'verde', diseno:'claro',
@@ -6146,7 +6251,7 @@ const GRUPOS = [
   { nombre:'Loto',      par:true, items:[['loto-resultados', 'Números'], ['loto-ganadores', 'Ganadores']] },
   { nombre:'Telekino',  par:true, items:[['telekino', 'Números'], ['telekino-ganadores', 'Ganadores']] },
   { nombre:'Telebingo', par:true, items:[['telebingo-numeros', 'Números'], ['telebingo', 'Ganadores']] },
-  { nombre:'Horarios',  par:true, items:[['horarios-quiniela', 'Quiniela'], ['horarios-quini', 'Quini 6']] },
+  { nombre:'Horarios',  par:true, items:[['horarios-quiniela', 'Quiniela'], ['horarios-quini', 'Quini 6'], ['horarios-feriado', 'Feriado']] },
   { nombre:'Otras',     items:[['minibingo', 'Mini Bingo'], ['ganadores', 'Ganadores de Betsur'], ['cumple', 'Cumpleaños']] },
 ];
 // la que se sume a PLANTILLAS y no esté en un grupo aparece igual, en «Otras»
